@@ -1,0 +1,179 @@
+# Colour Dots — Project Plan
+
+A scrollable, interactive web page that teaches colour-mixing theory with
+lattices of coloured dots. Readers scroll through a sequence of sections; each
+section has a canvas of dots and a few sliders. Dragging a slider makes the
+dots grow or shrink, and the reader watches how the perceived colour of the
+whole field changes.
+
+> Status: first draft of the plan. Nothing is built yet.
+
+---
+
+## 1. Goals
+
+- **Show, don't tell.** Each idea is demonstrated by a live canvas the reader
+  can manipulate, with a short paragraph of explanation beside it.
+- **Build up gradually.** Start with one colour on a white background, then add
+  colours one at a time (2, 3, 4), then vary the geometry (non-square grids),
+  then allow overlap and transparency.
+- **Zero build step.** Plain HTML, CSS and JavaScript. Opens straight from the
+  file system and deploys to GitHub Pages without tooling.
+- **Fast and smooth.** Slider drags redraw at 60 fps on a phone.
+
+## 2. Non-goals (for now)
+
+- Accurate colour science (spectral rendering, colour-managed output). We start
+  with sRGB on screen and say so; a later section may discuss the limits.
+- A general-purpose drawing tool. Each section is a focused demo.
+- Frameworks or bundlers.
+
+---
+
+## 3. Core concepts the page will demonstrate
+
+| Idea | What the reader sees |
+|---|---|
+| **Area coverage = tint** | One colour of dots on white. Bigger dots → stronger colour from a distance; smaller dots → paler. This is halftoning. |
+| **Optical (partitive) mixing** | Two colours of dots side by side, not overlapping. From a distance the eye averages them, e.g. red + green dots read as a muddy yellow. Like pointillism and LCD sub-pixels. |
+| **Additive mixing** | Coloured dots on black. Red, green and blue light add up toward white. |
+| **Subtractive mixing** | Cyan, magenta, yellow (and black) dots on white with multiply blending where they overlap, like printing inks. |
+| **Dot gain / overlap** | When dots grow past the point where they touch, coverage stops being linear in radius. Show the coverage curve. |
+| **Grid geometry** | Square vs hexagonal vs rotated grids; moiré patterns when two grids at different angles are combined (classic CMYK screen angles). |
+| **Alpha / transparency** | Semi-transparent dots: overlap regions blend, giving extra mixed colours. |
+
+---
+
+## 4. Page structure (scroll sections)
+
+Each section = heading, 1–3 short paragraphs, a canvas, controls.
+
+1. **Intro** — a full-width hero canvas of gently animated dots; title and a
+   one-line pitch.
+2. **One colour** — square lattice of a single colour on white.
+   - Sliders: dot radius, grid spacing.
+   - Readout: % area covered (computed exactly, see §6).
+   - Toggle: "blur / step back" view that shows the averaged colour.
+3. **Two colours** — two interleaved sub-lattices (checkerboard arrangement).
+   - Sliders: radius of colour A, radius of colour B.
+   - Colour pickers for A and B.
+   - Swatch showing the predicted average colour next to the canvas.
+4. **Three colours** — RGB on black (additive) as the default, with a preset
+   switch to CMY on white.
+5. **Four colours** — CMYK, introducing black for depth.
+6. **Non-square grids** — switch between square, hexagonal (triangular
+   lattice) and rotated square; per-colour grid angle sliders to reveal moiré
+   and rosette patterns.
+7. **Overlap and alpha** — allow radii beyond the touching point; choose blend
+   mode (normal / multiply / screen / lighter) and per-colour alpha.
+8. **Playground** — every control unlocked at once, plus "share this setup"
+   via URL parameters.
+
+---
+
+## 5. Technical design
+
+### Stack
+- `index.html` — page content and section markup.
+- `style.css` — layout, typography, light/dark aware.
+- `js/` — ES modules, loaded with `<script type="module">`:
+  - `lattice.js` — generates dot centres for a lattice type, spacing, angle and
+    offset, clipped to a canvas rectangle.
+  - `renderer.js` — draws a list of dot layers onto a canvas (handles DPR
+    scaling, blend modes, alpha).
+  - `coverage.js` — maths for area coverage and predicted mixed colour.
+  - `controls.js` — builds sliders / pickers from a small config object and
+    wires them to a section's state.
+  - `section.js` — a `DotSection` class: state + canvas + controls + redraw.
+  - `main.js` — creates each section from a config list.
+
+### Data model
+```js
+// One section's state
+{
+  background: "#ffffff",
+  blend: "source-over",          // or "multiply", "screen", "lighter"
+  layers: [
+    {
+      colour: "#e63946",
+      alpha: 1.0,
+      radius: 6,                  // CSS px
+      lattice: { type: "square", spacing: 16, angle: 0, offset: [0, 0] }
+    }
+  ]
+}
+```
+Sections are just different starting states plus a list of which controls are
+visible. That keeps the 1→2→3→4 colour progression as configuration rather than
+new code.
+
+### Rendering
+- Canvas 2D to start. Each redraw: clear to background, then for each layer set
+  `globalCompositeOperation` and `globalAlpha`, and fill circles.
+- Batch every dot in a layer into one `Path2D` and fill once per layer.
+- Scale the backing store by `devicePixelRatio` for crisp dots.
+- Redraw only on input (`requestAnimationFrame`-throttled), not in a loop,
+  except for the hero.
+- Only draw sections near the viewport (`IntersectionObserver`), so a long page
+  stays cheap.
+- If dot counts get large (tiny radius, tiny spacing on a big screen), fall back
+  to drawing one tile to an offscreen canvas and using it as a repeating
+  `createPattern` fill — valid for any periodic lattice. WebGL is a later
+  option only if this is still too slow.
+
+### Lattices
+- **Square:** points at `(i·s, j·s)`.
+- **Hexagonal:** rows offset by `s/2`, row height `s·√3/2`.
+- **Rotated:** apply rotation about the canvas centre, generate enough points
+  to cover the rotated bounding box.
+- **Interleaved sub-lattices** for multi-colour sections: same spacing, each
+  colour offset (e.g. 2 colours = checkerboard; 4 colours = 2×2 cell).
+
+### Coverage maths (`coverage.js`)
+- Square lattice, no overlap (`r ≤ s/2`): coverage = `πr² / s²`.
+- Hex lattice, no overlap: coverage = `2πr² / (√3·s²)`.
+- With overlap: compute numerically (sample a single unit cell) — exact enough
+  and simple.
+- Predicted optical mix: coverage-weighted average of the layer colours and the
+  background, done in **linear light** (convert sRGB → linear, average,
+  convert back). Show the naive sRGB average alongside as a teaching point.
+
+### Controls
+- Native `<input type="range">` and `<input type="color">`, styled.
+- Every slider has a visible label and value; keyboard accessible.
+- State can be encoded into the URL hash for sharing (Playground first, maybe
+  every section later).
+
+---
+
+## 6. Milestones
+
+| # | Milestone | Done when |
+|---|---|---|
+| 0 | **Repo scaffold** | README, PLAN, licence, empty `index.html` deployed to GitHub Pages. |
+| 1 | **One colour** | Square lattice, radius + spacing sliders, coverage readout, DPR-correct canvas. |
+| 2 | **Section framework** | `DotSection` + config-driven controls; scroll page with 2+ sections. |
+| 3 | **Two colours** | Interleaved lattices, colour pickers, predicted-mix swatch. |
+| 4 | **Three and four colours** | RGB additive and CMY/CMYK subtractive presets with blend modes. |
+| 5 | **Non-square grids** | Hex and rotated lattices, per-layer angle, moiré demo. |
+| 6 | **Overlap and alpha** | Radius beyond touching, alpha sliders, numeric coverage. |
+| 7 | **Playground + sharing** | All controls, URL-hash state. |
+| 8 | **Polish** | Hero animation, copy editing, mobile layout, performance pass. |
+
+---
+
+## 7. Open questions
+
+- Should the "step back" view be a blur filter, a down-sampled render, or a
+  side-by-side flat swatch? (Possibly all three as options.)
+- Linear-light vs sRGB averaging: which should be the default predicted swatch?
+- Do we want a "zoom" slider (scale the whole lattice) separate from spacing?
+- Licence: MIT for code? Something else for the written explanations?
+- Hosting name: `misterzeus.github.io/colour-dots`?
+
+## 8. References to look into
+
+- Halftoning and amplitude-modulated screening.
+- Pointillism (Seurat, Signac) and partitive mixing.
+- CMYK screen angles and rosette / moiré patterns.
+- sRGB transfer function and why averaging should happen in linear light.

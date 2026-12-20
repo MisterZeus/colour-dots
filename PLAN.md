@@ -6,7 +6,7 @@ section has a canvas of dots and a few sliders. Dragging a slider makes the
 dots grow or shrink, and the reader watches how the perceived colour of the
 whole field changes.
 
-> Status: first draft of the plan. Nothing is built yet.
+> Status: milestone 1 prototype built (one colour, square lattice).
 
 ---
 
@@ -17,8 +17,8 @@ whole field changes.
 - **Build up gradually.** Start with one colour on a white background, then add
   colours one at a time (2, 3, 4), then vary the geometry (non-square grids),
   then allow overlap and transparency.
-- **Zero build step.** Plain HTML, CSS and JavaScript. Opens straight from the
-  file system and deploys to GitHub Pages without tooling.
+- **Zero build step.** Plain HTML, CSS and JavaScript. Runs from any static
+  file server and deploys to GitHub Pages without tooling.
 - **Fast and smooth.** Slider drags redraw at 60 fps on a phone.
 
 ## 2. Non-goals (for now)
@@ -131,6 +131,8 @@ new code.
 
 ### Coverage maths (`coverage.js`)
 - Square lattice, no overlap (`r ≤ s/2`): coverage = `πr² / s²`.
+- Square lattice with overlap (`s/2 < r < s/√2`): exact closed form via
+  disc ∩ cell (implemented in milestone 1).
 - Hex lattice, no overlap: coverage = `2πr² / (√3·s²)`.
 - With overlap: compute numerically (sample a single unit cell) — exact enough
   and simple.
@@ -151,7 +153,7 @@ new code.
 | # | Milestone | Done when |
 |---|---|---|
 | 0 | **Repo scaffold** | README, PLAN, licence, empty `index.html` deployed to GitHub Pages. |
-| 1 | **One colour** | Square lattice, radius + spacing sliders, coverage readout, DPR-correct canvas. |
+| 1 | **One colour** ✅ | Square lattice, radius + spacing sliders, coverage readout, DPR-correct canvas. |
 | 2 | **Section framework** | `DotSection` + config-driven controls; scroll page with 2+ sections. |
 | 3 | **Two colours** | Interleaved lattices, colour pickers, predicted-mix swatch. |
 | 4 | **Three and four colours** | RGB additive and CMY/CMYK subtractive presets with blend modes. |

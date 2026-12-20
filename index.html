@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Colour Dots</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22%3E%3Ccircle cx=%225%22 cy=%225%22 r=%224%22 fill=%22%23e63946%22/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="hero">
+    <h1>Colour Dots</h1>
+    <p>Colour mixing, one dot at a time. Drag the sliders and step back from the screen.</p>
+  </header>
+
+  <main>
+    <section class="demo" id="s1-one-colour">
+      <div class="text">
+        <h2>1. One colour</h2>
+        <p>
+          A square grid of dots on white. From up close you see dots; from a
+          distance your eye blends them with the white paper into a single tint.
+          The bigger the dots, the more of the area they cover, and the stronger
+          the colour looks.
+        </p>
+        <p>
+          This is <strong>halftoning</strong>: printers make lighter and darker
+          shades of one ink just by changing the dot size.
+        </p>
+      </div>
+
+      <div class="stage">
+        <canvas aria-label="Square grid of coloured dots"></canvas>
+        <div class="controls"></div>
+        <div class="readout">
+          <div class="swatch-wrap">
+            <div class="swatch" title="Predicted colour seen from a distance"></div>
+            <span>seen from afar</span>
+          </div>
+          <dl>
+            <dt>Area covered</dt><dd class="coverage">–</dd>
+            <dt>Dots touching?</dt><dd class="touching">–</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="next">
+      <h2>Coming next</h2>
+      <p>Two colours, then three and four, then hexagonal grids, overlap and transparency.</p>
+    </section>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

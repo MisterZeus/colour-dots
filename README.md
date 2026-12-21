@@ -59,9 +59,8 @@ prose to `index.html`, and a matching entry in `SECTIONS` in `js/main.js`.
 
 ## Live site
 
-Once GitHub Pages is on (Settings → Pages → Deploy from a branch → `main`,
-`/ (root)`), the page is served at
-<https://misterzeus.github.io/colour-dots/>. There's no build step; the
+<https://greeky.org/colour-dots/>, served by GitHub Pages from the root of
+`main` (pushing to `main` publishes). There's no build step; the
 `.nojekyll` file tells Pages to serve the files as they are.
 
 `tools/og-image.html` draws the link-preview image `og-image.png` with the

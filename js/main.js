@@ -11,7 +11,7 @@ const SECTIONS = {
       background: "#ffffff", spacing: 24,
       layers: [{ name: "", colour: "#e63946", radius: 7 }],
     },
-    controls: ["radius:0", "spacing", "zoom", "blur", "colour:0"],
+    controls: ["radius:0", "spacing", "zoom", "blur", "mixing", "colour:0"],
   },
   "on-black": {
     label: "Square grid of coloured dots on black",
@@ -19,7 +19,7 @@ const SECTIONS = {
       background: "#000000", spacing: 24,
       layers: [{ name: "", colour: "#e63946", radius: 7 }],
     },
-    controls: ["radius:0", "spacing", "zoom", "blur", "colour:0"],
+    controls: ["radius:0", "spacing", "zoom", "blur", "mixing", "colour:0"],
   },
   "two-colours": {
     label: "Checkerboard grid of blue and yellow dots on white",
@@ -30,7 +30,7 @@ const SECTIONS = {
         { name: "B", colour: "#ffd400", radius: 9.5 },
       ],
     },
-    controls: ["radius:0", "radius:1", "spacing", "zoom", "blur", "colours", "background"],
+    controls: ["radius:0", "radius:1", "spacing", "zoom", "blur", "mixing", "colours", "background"],
   },
   "three-colours": {
     label: "Grid of red, green and blue dots on black, in diagonal stripes",
@@ -42,7 +42,7 @@ const SECTIONS = {
         { name: "Blue", colour: "#0000ff", radius: 5.5 },
       ],
     },
-    controls: ["radius:0", "radius:1", "radius:2", "spacing", "zoom", "blur", "colours", "blend"],
+    controls: ["radius:0", "radius:1", "radius:2", "spacing", "zoom", "blur", "mixing", "colours", "blend"],
   },
   "four-colours": {
     label: "Grid of cyan, magenta, yellow and black dots on white",
@@ -55,7 +55,7 @@ const SECTIONS = {
         { name: "Black", colour: "#231f20", radius: 3.5 },
       ],
     },
-    controls: ["radius:0", "radius:1", "radius:2", "radius:3", "spacing", "zoom", "blur", "colours", "blend"],
+    controls: ["radius:0", "radius:1", "radius:2", "radius:3", "spacing", "zoom", "blur", "mixing", "colours", "blend"],
   },
   "hex-grid": {
     label: "Hexagonal grid of coloured dots on white",
@@ -63,7 +63,7 @@ const SECTIONS = {
       background: "#ffffff", spacing: 24, lattice: "hex",
       layers: [{ name: "", colour: "#2a9d8f", radius: 10 }],
     },
-    controls: ["lattice", "radius:0", "spacing", "zoom", "blur", "colour:0"],
+    controls: ["lattice", "radius:0", "spacing", "zoom", "blur", "mixing", "colour:0"],
   },
   "moire": {
     label: "Two overlaid grids of dark dots, the top one slightly rotated",
@@ -74,7 +74,7 @@ const SECTIONS = {
         { name: "Top grid", colour: "#1d1d1f", radius: 3, angle: 3 },
       ],
     },
-    controls: ["angle:1", "radius:0", "radius:1", "spacing", "zoom", "blur", "colours"],
+    controls: ["angle:1", "radius:0", "radius:1", "spacing", "zoom", "blur", "mixing", "colours"],
   },
   "rosettes": {
     label: "Cyan, magenta, yellow and black dot grids overlaid at different angles",
@@ -93,7 +93,7 @@ const SECTIONS = {
       { label: "All at 0°", angles: [0, 0, 0, 0] },
       { label: "All at 0°, magenta 2° off", angles: [0, 2, 0, 0] },
     ],
-    controls: ["presets", "radius:0", "radius:1", "radius:2", "radius:3", "spacing", "zoom", "blur", "colours"],
+    controls: ["presets", "radius:0", "radius:1", "radius:2", "radius:3", "spacing", "zoom", "blur", "mixing", "colours"],
   },
   "see-through": {
     label: "Checkerboard of overlapping red and blue see-through dots on white",
@@ -104,7 +104,7 @@ const SECTIONS = {
         { name: "Blue", colour: "#1d4ed8", radius: 13, alpha: 0.5 },
       ],
     },
-    controls: ["alpha:0", "alpha:1", "radius:0", "radius:1", "spacing", "zoom", "blur", "colours", "blend"],
+    controls: ["alpha:0", "alpha:1", "radius:0", "radius:1", "spacing", "zoom", "blur", "mixing", "colours", "blend"],
   },
   "playground": {
     label: "Playground: grid of coloured dots with every setting adjustable",
@@ -118,7 +118,7 @@ const SECTIONS = {
     shortLayerLabels: true,
     share: true,
     controls: st => [
-      "count", "lattice", "arrangement", "blend", "background", "spacing", "zoom", "blur",
+      "count", "lattice", "arrangement", "blend", "background", "spacing", "zoom", "blur", "mixing",
       ...(st.arrangement === "interleaved" ? ["gridAngle"] : []),
       ...st.layers.flatMap((_, i) => [
         `heading:${i}`, `colour:${i}`, `radius:${i}`, `alpha:${i}`,

@@ -25,9 +25,21 @@ for example
 Controls vary by section: each colour's dot size, grid spacing, log-scale
 "Step back" zoom, "Squint" blur, colour pickers, blend mode for overlaps
 (paint over / add light / multiply ink), grid type (square / hexagonal),
-grid angle, screen-angle presets, and each colour's opacity. Each section has a coverage readout per
-colour, a predicted "seen from afar" swatch (mixed in linear light) and a
-Reset button.
+grid angle, screen-angle presets, each colour's opacity, and "Mix colours":
+like real light (default) or like the browser. Each section has a coverage readout per
+colour, a predicted "seen from afar" swatch (mixed in linear light), its
+perceived lightness (CIE L*, 0–100) and a Reset button.
+
+### Colour accuracy
+
+The swatch averages colours in linear light, which is how the eye mixes
+dots too small to see. In the default "like real light" mode, Step back
+and Squint match it too (to within 1–2 levels of 255 at every zoom): tiles
+are supersampled and shrunk in linear light, faded to the average in linear
+light, Squint is an SVG blur in linearRGB, and canvas pixels are shown
+unsmoothed. "Like the browser" shows the usual shortcut of averaging gamma-
+encoded sRGB numbers, which comes out visibly darker. "Add light" and
+opacity still composite on sRGB numbers, like the rest of the web.
 
 ## Code layout
 

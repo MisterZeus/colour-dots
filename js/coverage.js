@@ -189,3 +189,13 @@ const toSrgb = c => {
   const v = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
   return Math.max(0, Math.min(255, v * 255));
 };
+
+/**
+ * Perceived lightness, CIE L*: 0 is black, 100 is white, and equal steps
+ * look like equal steps to the eye (unlike linear light, or area coverage).
+ */
+export function lightness(hex) {
+  const [r, g, b] = hexToRgb(hex).map(toLinear);
+  const Y = 0.2126 * r + 0.7152 * g + 0.0722 * b;  // relative luminance
+  return Y > 216 / 24389 ? 116 * Math.cbrt(Y) - 16 : (24389 / 27) * Y;
+}

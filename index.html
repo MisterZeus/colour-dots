@@ -43,10 +43,24 @@
         </p>
         <p class="hint">
           Try <em>Step back</em> to shrink the grid until the dots disappear, or
-          <em>Squint</em> to blur them. Either way the canvas melts towards the
-          swatch. (It won't match exactly: the swatch mixes colours the way
-          light really adds up, while the browser takes a simpler shortcut. More
-          on that later.)
+          <em>Squint</em> to blur them. Either way the dots melt into the
+          swatch's colour, which is what your eye sees if you walk away from
+          the screen.
+        </p>
+        <p class="hint">
+          Now switch <em>Mix colours</em> to <em>Like the browser</em> and do
+          the same: everything comes out darker. Your eye adds up the
+          <em>light</em> from the dots, but browsers usually average the
+          <em>numbers</em> that encode colours, and those numbers aren't
+          proportional to light (they're "gamma encoded", to spend more of
+          them on dark shades, where eyes are most sensitive). Averaging them
+          gives too little light.
+        </p>
+        <p class="hint">
+          <em>Lightness</em> in the readout is how light the colour looks, from
+          0 (black) to 100 (white). Eyes aren't linear either: red dots covering
+          a quarter of the white take away far less than a quarter of its
+          lightness.
         </p>
       </div>
     </section>
@@ -215,8 +229,9 @@
           a pale blue. Opacity is a second way to make a tint, alongside dot
           size: a 50% see-through blue covering everything looks similar to
           solid blue dots covering half the area, from a distance. (It's a
-          little darker, because the browser mixes see-through colours with the
-          same shortcut as in section 1.)
+          little darker: like every web page, this one mixes see-through colours
+          by averaging the numbers, not the light, as with <em>Like the
+          browser</em> in section 1.)
         </p>
         <p class="hint">
           Slide <em>Blue opacity</em> to 100% and the overlaps turn solid blue;

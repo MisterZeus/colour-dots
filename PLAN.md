@@ -6,7 +6,7 @@ section has a canvas of dots and a few sliders. Dragging a slider makes the
 dots grow or shrink, and the reader watches how the perceived colour of the
 whole field changes.
 
-> Status: milestones 1 and 2 built (one colour on white and on black, section framework).
+> Status: milestones 1–3 built (one colour on white and on black, section framework, two colours).
 
 ---
 
@@ -58,8 +58,10 @@ Each section = heading, 1–3 short paragraphs, a canvas, controls.
    - Toggle: "blur / step back" view that shows the averaged colour.
 3. **Two colours** — two interleaved sub-lattices (checkerboard arrangement).
    - Sliders: radius of colour A, radius of colour B.
-   - Colour pickers for A and B.
+   - Colour pickers for A and B, plus background.
    - Swatch showing the predicted average colour next to the canvas.
+   - Default blue + yellow on white: optical mixing gives grey, not paint's
+     green. B is drawn on top where dots overlap.
 4. **Three colours** — RGB on black (additive) as the default, with a preset
    switch to CMY on white.
 5. **Four colours** — CMYK, introducing black for depth.
@@ -90,19 +92,20 @@ Each section = heading, 1–3 short paragraphs, a canvas, controls.
 
 ### Data model
 ```js
-// One section's state
+// One section's state (as built in milestone 3)
 {
   background: "#ffffff",
-  blend: "source-over",          // or "multiply", "screen", "lighter"
-  layers: [
-    {
-      colour: "#e63946",
-      alpha: 1.0,
-      radius: 6,                  // CSS px
-      lattice: { type: "square", spacing: 16, angle: 0, offset: [0, 0] }
-    }
-  ]
+  spacing: 20,                    // CSS px between nearest dots
+  zoom: 1,                        // "Step back" scale
+  blur: false,                    // "Squint"
+  lattice: "square",
+  layers: [                       // drawn in order; later layers on top
+    { name: "A", colour: "#1f4bd8", radius: 9.5 },
+    { name: "B", colour: "#ffd400", radius: 9.5 },
+  ],
 }
+// Later milestones add per-layer alpha, blend mode, and per-layer lattice
+// angle/offset.
 ```
 Sections are just different starting states plus a list of which controls are
 visible. That keeps the 1→2→3→4 colour progression as configuration rather than
@@ -123,6 +126,11 @@ new code.
   stays correct when the zoom slider shrinks dots below a pixel (drawing a
   large tile and scaling the pattern down averages wrongly). Valid for any
   periodic lattice. WebGL only if this is ever too slow.
+- Sub-pixel accuracy (milestone 3): browser antialiasing of circles under
+  ~1 device px drifts too light, so as the nearest-dot spacing drops from 6
+  to 3 device px the renderer fades into a solid fill of the exact sRGB
+  average from the coverage maths. The canvas now holds a steady average at
+  every zoom level.
 
 ### Lattices
 - **Square:** points at `(i·s, j·s)`.
@@ -137,8 +145,10 @@ new code.
 - Square lattice with overlap (`s/2 < r < s/√2`): exact closed form via
   disc ∩ cell (implemented in milestone 1).
 - Hex lattice, no overlap: coverage = `2πr² / (√3·s²)`.
-- With overlap: compute numerically (sample a single unit cell) — exact enough
-  and simple.
+- Any layout, any number of colours, with overlap: `cellCoverage` samples a
+  240×240 grid over one period, rasterising each dot's bounding box (~2 ms per
+  update). Reports visible area per colour (later layers on top), gaps and
+  overlap. Implemented in milestone 3; matches the exact formulas to <0.1%.
 - Predicted optical mix: coverage-weighted average of the layer colours and the
   background, done in **linear light** (convert sRGB → linear, average,
   convert back). Show the naive sRGB average alongside as a teaching point.
@@ -158,7 +168,7 @@ new code.
 | 0 | **Repo scaffold** | README, PLAN, licence, empty `index.html` deployed to GitHub Pages. |
 | 1 | **One colour** ✅ | Square lattice, radius + spacing sliders, coverage readout, DPR-correct canvas. |
 | 2 | **Section framework** ✅ | `DotSection` + config-driven controls; scroll page with 2+ sections. |
-| 3 | **Two colours** | Interleaved lattices, colour pickers, predicted-mix swatch. |
+| 3 | **Two colours** ✅ | Interleaved lattices, colour pickers, predicted-mix swatch. |
 | 4 | **Three and four colours** | RGB additive and CMY/CMYK subtractive presets with blend modes. |
 | 5 | **Non-square grids** | Hex and rotated lattices, per-layer angle, moiré demo. |
 | 6 | **Overlap and alpha** | Radius beyond touching, alpha sliders, numeric coverage. |

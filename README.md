@@ -47,6 +47,7 @@ opacity still composite on sRGB numbers, like the rest of the web.
 |---|---|
 | `js/main.js` | Section config: starting state (background, spacing, colour layers) and which controls each section shows |
 | `js/section.js` | `DotSection`: state, canvas, controls, readout, visibility-aware redraw |
+| `js/abbr-tips.js` | Tap (or Enter on) a dotted-underlined term to see its explanation; shared with Oggrok |
 | `js/share.js` | Encode a setup as a link, and decode (and validate) links |
 | `js/controls.js` | Slider / colour / colour-row / menu / toggle builders |
 | `js/renderer.js` | Draws each colour layer as one repeated tile (a canvas pattern that can be rotated), blended onto the background |

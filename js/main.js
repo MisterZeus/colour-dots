@@ -1,5 +1,6 @@
 import { DotSection } from "./section.js";
 import { encode, decode } from "./share.js";
+import { initAbbrTips } from "./abbr-tips.js";
 
 // One entry per <section data-section="…"> in index.html. The prose lives in
 // the HTML; this config only says how each demo starts and which controls it
@@ -186,3 +187,7 @@ if (playground) {
     if (loadFromHash()) playground.root.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 }
+
+// Tap a dotted-underlined term to read its explanation (touch has no hover).
+// Terms in the running text can also be reached with Tab.
+initAbbrTips({ focusable: ".text abbr" });

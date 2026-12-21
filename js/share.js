@@ -5,7 +5,8 @@
 //
 // n colours, g grid (square|hex), a arrangement (i interleaved, o overlaid),
 // b blend (p paint over, a add light, m multiply ink), bg background,
-// s spacing, z zoom, q squint (0|1), then per colour: c colour, r radius,
+// s spacing, z zoom, q squint (0|1), m mixing (l real light, b browser),
+// then per colour: c colour, r radius,
 // o opacity, t angle.
 //
 // Links come from anywhere, so decode() checks every value and drops or
@@ -29,6 +30,7 @@ export function encode(st) {
   p.set("s", num(st.spacing, 1));
   p.set("z", num(st.zoom, 3));
   p.set("q", st.blur ? 1 : 0);
+  p.set("m", st.mixing === "browser" ? "b" : "l");
   p.set("c", L.map(l => l.colour.slice(1)).join(","));
   p.set("r", L.map(l => num(l.radius, 1)).join(","));
   p.set("o", L.map(l => num(l.alpha, 2)).join(","));
@@ -67,6 +69,8 @@ export function decode(query, maxLayers = 4) {
   const z = number(p.get("z"), 0.02, 1);
   if (z !== undefined) out.zoom = z;
   if (p.has("q")) out.blur = p.get("q") === "1";
+  if (p.get("m") === "l") out.mixing = "light";
+  else if (p.get("m") === "b") out.mixing = "browser";
 
   const c = list("c"), r = list("r"), o = list("o"), t = list("t");
   out.layers = Array.from({ length: n }, (_, i) => {

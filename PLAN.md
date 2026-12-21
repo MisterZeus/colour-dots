@@ -216,21 +216,49 @@ new code.
 
 ---
 
-## 7. Open questions
+## 7. Colour-accuracy audit (after milestone 7)
+
+Measured in Chrome, scored with CIEDE2000 (ΔE; about 1–2 is just visible).
+
+- **Correct:** the swatch (linear-light average, standard sRGB transfer
+  function). Spatial averaging of unresolved dots is linear in light
+  (Grassmann's laws), so it's what a viewer sees from far away.
+- **Fixed:** Step back and Squint used to average sRGB numbers (ΔE 6–22 from
+  the swatch per section). Now, in "Mix colours: like real light" (default):
+  - jointly periodic fields are drawn as one tile at up to 8× and shrunk in
+    linear light; the fade to the average colour is also linear;
+  - Squint uses an SVG `feGaussianBlur` with `color-interpolation-filters:
+    linearRGB` (CSS `blur()` blurs sRGB numbers);
+  - canvases use `image-rendering: pixelated`, because the browser's
+    smoothing of a sub-pixel size mismatch blends pixels on sRGB numbers.
+  Result: perceived canvas colour within 1–2 levels of the swatch at every
+  zoom and with Squint. "Like the browser" keeps the old behaviour as a
+  teaching contrast. Separately rotated grids (moiré, rosettes) still use
+  the browser's compositing at mid zooms.
+- **Added:** perceived lightness (CIE L*) of the swatch in every readout.
+- **Still sRGB (like all web compositing):** "Add light" adds encoded
+  numbers (two 50% greys give white, not grey 176; ΔE up to 18.5) and
+  opacity mixes encoded numbers (50% black on white gives 128, not 188).
+  Fixing needs a WebGL renderer. "Multiply ink" is effectively gamma-neutral
+  (ΔE ≤ 1.1) because multiplication commutes with a power-law curve.
+- **Not modelled:** the eye's lower acuity for colour than for lightness
+  (colour dots merge sooner), optical dot gain in paper (Yule–Nielsen),
+  real ink spectra.
+
+## 8. Open questions
 
 - ~~"Step back" view~~ — decided: keep the swatch, plus a "Squint" blur
   toggle and a log-scale "Step back" zoom slider (milestone 2).
-- The zoomed-out canvas averages colours in sRGB (what the browser does), so
-  it ends up darker than the linear-light swatch (e.g. 26.7% red on white:
-  canvas ≈ rgb(248,202,206), swatch ≈ rgb(249,224,224)). Worth a section of
-  its own: show both swatches and explain gamma.
-- Linear-light vs sRGB averaging: which should be the default predicted swatch?
+- ~~Zoomed-out canvas darker than the swatch~~ — fixed; see section 7.
+  The "Mix colours" toggle now teaches gamma in place.
+- ~~Linear-light vs sRGB averaging~~ — linear light is the default; sRGB is
+  the "like the browser" option.
 - Do we want a "zoom" slider (scale the whole lattice) separate from spacing?
 - Licence: MIT for code? Something else for the written explanations?
 - ~~Hosting name~~ — served at https://greeky.org/colour-dots/ (GitHub
   Pages, custom domain).
 
-## 8. References to look into
+## 9. References to look into
 
 - Halftoning and amplitude-modulated screening.
 - Pointillism (Seurat, Signac) and partitive mixing.

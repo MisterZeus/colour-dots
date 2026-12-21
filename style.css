@@ -83,6 +83,10 @@ canvas {
   display: block;
   touch-action: pan-y;
   transition: filter 0.25s ease;
+  /* The canvas is drawn at the screen's own resolution; show its pixels as
+     they are. Smoothing a tiny size mismatch would blend neighbouring pixels
+     on sRGB numbers and darken fine dot patterns. */
+  image-rendering: pixelated;
 }
 
 .controls { display: grid; gap: 0.9rem; }

@@ -16,7 +16,7 @@
 import * as ui from "./controls.js";
 import { drawField } from "./renderer.js";
 import { latticeCell, layerOnly } from "./lattice.js";
-import { cellCoverage, independentCoverage, regionColours, fieldAverage } from "./coverage.js";
+import { cellCoverage, independentCoverage, regionColours, fieldAverage, lightness } from "./coverage.js";
 
 // Zoom slider runs on a log scale: position 0 → 100%, position 100 → ~2%.
 const ZOOM_DECADES = 1.7;
@@ -34,6 +34,10 @@ const SECTION_CONTROLS = {
   },
   background: { kind: "colour", key: "background", label: "Background" },
   blur: { kind: "toggle", key: "blur", label: "Squint (blur)" },
+  mixing: {
+    kind: "select", key: "mixing", label: "Mix colours",
+    options: [["light", "Like real light"], ["browser", "Like the browser"]],
+  },
   colours: { kind: "colours", label: "Colours" },
   blend: {
     kind: "select", key: "blend", label: "Overlaps",
@@ -81,11 +85,15 @@ const DEFAULT_STATE = {
   arrangement: "interleaved",
   blend: "source-over",
   preset: "0",
+  mixing: "light",
   layers: [{ name: "", colour: "#e63946", radius: 7 }],
 };
 
+// Each section gets its own SVG blur filter for "Squint" in real-light mode.
+let filterCount = 0;
+
 // Section-wide settings copied when loading a state from elsewhere.
-const SCALARS = ["background", "spacing", "zoom", "blur", "lattice", "arrangement", "blend", "preset"];
+const SCALARS = ["background", "spacing", "zoom", "blur", "mixing", "lattice", "arrangement", "blend", "preset"];
 
 const normaliseLayer = (l, i) => {
   l.name ??= `Colour ${i + 1}`;
@@ -149,6 +157,7 @@ export class DotSection {
     this.ctx = this.canvas.getContext("2d");
     this.swatch = stage.querySelector(".swatch");
     this.dl = stage.querySelector("dl");
+    this.buildSquintFilter(stage);
     this.controlsEl = stage.querySelector(".controls");
 
     const actions = stage.querySelector(".actions");
@@ -228,11 +237,31 @@ export class DotSection {
     });
     if (multi) rows.push(`<dt>Gaps show</dt><dd data-out="gap"></dd>`);
     rows.push(`<dt>Dots overlapping?</dt><dd data-out="overlap"></dd>`);
+    rows.push(`<dt title="How light the colour seen from afar looks: 0 is black, 100 is white, in even steps to the eye (CIE L*)">Lightness</dt><dd data-out="lightness"></dd>`);
     dl.innerHTML = rows.join("");
     this.covEls = [...dl.querySelectorAll("[data-cov]")];
     this.chipEls = [...dl.querySelectorAll("[data-chip]")];
     this.verbEls = [...dl.querySelectorAll(".verb")];
     this.out = Object.fromEntries([...dl.querySelectorAll("[data-out]")].map(e => [e.dataset.out, e]));
+  }
+
+  // "Squint" in real-light mode: an SVG Gaussian blur. SVG filters work in
+  // linear light by default (color-interpolation-filters: linearRGB), so the
+  // dots melt into the colour the eye really sees. CSS blur() works on the
+  // encoded sRGB numbers instead and comes out too dark.
+  buildSquintFilter(stage) {
+    const id = `squint-${++filterCount}`;
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.position = "absolute";
+    svg.innerHTML = `<filter id="${id}" x="-5%" y="-5%" width="110%" height="110%"
+      color-interpolation-filters="linearRGB"><feGaussianBlur stdDeviation="1"/></filter>`;
+    stage.append(svg);
+    this.squintId = id;
+    this.squintBlur = svg.querySelector("feGaussianBlur");
   }
 
   buildShareRow(stage) {
@@ -397,13 +426,26 @@ export class DotSection {
     const cov = this.coverage();
     const cols = regionColours(s.layers.map(l => l.colour), s.background, s.blend,
       cov.regions.length, s.layers.map(l => l.alpha));
+    // What the eye really sees from afar (linear light), and the browser's
+    // shortcut (averaging the encoded sRGB numbers, darker).
+    const real = fieldAverage(cov.regions, cols, true);
+    const browser = fieldAverage(cov.regions, cols, false);
+    const lightMode = s.mixing !== "browser";
     if (this.visible) {
       this.dirty = false;
+      // Once dots are too small to draw, the canvas fills with the average.
       drawField(this.ctx, this.canvas.width, this.canvas.height, this.dpr || 1,
-        this.layerCells, this.anchor, s, fieldAverage(cov.regions, cols, false));
+        this.layerCells, this.anchor, s, lightMode ? real : browser,
+        { linear: lightMode, cell: this.cell });
       // "Squint": blur by about one on-screen dot spacing so the dots melt.
       const blurPx = s.blur ? Math.max(1, s.spacing * s.zoom * 0.6) : 0;
-      this.canvas.style.filter = blurPx ? `blur(${blurPx.toFixed(1)}px)` : "";
+      if (!blurPx) this.canvas.style.filter = "";
+      else if (lightMode) {
+        this.squintBlur.setAttribute("stdDeviation", blurPx.toFixed(1));
+        this.canvas.style.filter = `url(#${this.squintId})`;
+      } else {
+        this.canvas.style.filter = `blur(${blurPx.toFixed(1)}px)`;
+      }
       this.wrap.style.background = s.background;
     }
 
@@ -416,6 +458,7 @@ export class DotSection {
     this.chipEls.forEach((e, i) => (e.style.background = s.layers[i].colour));
     if (this.out.gap) this.out.gap.textContent = pct(cov.gap);
     this.out.overlap.textContent = cov.overlap > 0.0005 ? `yes, ${pct(cov.overlap)}` : "no";
-    this.swatch.style.background = fieldAverage(cov.regions, cols, true);
+    this.swatch.style.background = real;
+    this.out.lightness.textContent = `${Math.round(lightness(real))} of 100`;
   }
 }

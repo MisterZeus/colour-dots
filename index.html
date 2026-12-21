@@ -38,7 +38,7 @@
           the colour looks.
         </p>
         <p>
-          This is <strong>halftoning</strong>: printers make lighter and darker
+          This is <strong><abbr title="Printing shades of one ink as a grid of dots that vary in size">halftoning</abbr></strong>: printers make lighter and darker
           shades of one ink just by changing the dot size.
         </p>
         <p class="hint">
@@ -52,7 +52,7 @@
           the same: everything comes out darker. Your eye adds up the
           <em>light</em> from the dots, but browsers usually average the
           <em>numbers</em> that encode colours, and those numbers aren't
-          proportional to light (they're "gamma encoded", to spend more of
+          proportional to light (they're "<abbr title="Stored on a curved scale rather than in proportion to light, so more of the numbers go to dark shades">gamma encoded</abbr>", to spend more of
           them on dark shades, where eyes are most sensitive). Averaging them
           gives too little light.
         </p>
@@ -71,7 +71,7 @@
         <p>
           Same colour, same grid, but now the gaps between the dots are black.
           Growing the dots still strengthens the colour, but small dots now give
-          a dark <strong>shade</strong> of it instead of a pale <strong>tint</strong>.
+          a dark <strong><abbr title="A colour mixed with black">shade</abbr></strong> of it instead of a pale <strong><abbr title="A colour mixed with white">tint</abbr></strong>.
         </p>
         <p>
           A screen works this way: every pixel starts black and adds light.
@@ -90,8 +90,8 @@
           to a <strong>grey</strong>.
         </p>
         <p>
-          This is <strong>optical</strong> (or <em>partitive</em>) mixing, the
-          trick behind pointillist paintings and the pixels on your screen. The
+          This is <strong><abbr title="Mixing that happens in the eye: separate dots too small to see blend into one colour">optical</abbr></strong> (or <em><abbr title="Another name for optical mixing: each colour keeps its own part of the area">partitive</abbr></em>) mixing, the
+          trick behind <abbr title="Painted in small separate dots of pure colour, as by Seurat and Signac in the 1880s">pointillist</abbr> paintings and the pixels on your screen. The
           mix depends on how much area each colour covers, so changing one
           dot's size shifts the colour towards the other.
         </p>
@@ -115,7 +115,7 @@
           Light adds. Where a red dot overlaps a green one, the overlap shines
           <strong>yellow</strong>. Red and blue make <strong>magenta</strong>,
           green and blue make <strong>cyan</strong>, and all three together make
-          <strong>white</strong>. This is <strong>additive</strong> mixing.
+          <strong>white</strong>. This is <strong><abbr title="Mixing light: each colour adds more light, so mixtures get brighter, towards white">additive</abbr></strong> mixing.
         </p>
         <p class="hint">
           Grow all three sizes until the dots overlap and watch the new colours
@@ -133,14 +133,14 @@
           Printing works the other way round. White paper reflects all the
           light, and each ink <em>filters</em> some of it out: cyan ink absorbs
           red, magenta absorbs green, yellow absorbs blue. Where inks overlap,
-          both filters apply. This is <strong>subtractive</strong> mixing.
+          both filters apply. This is <strong><abbr title="Mixing inks or filters: each one takes some light away, so mixtures get darker, towards black">subtractive</abbr></strong> mixing.
         </p>
         <p>
           So the overlaps flip the screen's rules: cyan and yellow make
           <strong>green</strong>, magenta and yellow make <strong>red</strong>,
           cyan and magenta make <strong>blue</strong>. All three should make
           black, but real inks give a muddy brown. Printers add a fourth,
-          <strong>black</strong> ink (the K in CMYK) for real depth.
+          <strong>black</strong> ink (the <abbr title="Key: the black printing plate, which carries the detail the other colours are aligned to">K</abbr> in <abbr title="Cyan, Magenta, Yellow and Key (black): the four inks of colour printing">CMYK</abbr>) for real depth.
         </p>
         <p class="hint">
           Grow the cyan, magenta and yellow dots until they overlap, then step
@@ -177,7 +177,7 @@
           Two identical grids of dots, one on top of the other. Line them up
           exactly and you see a single grid. Turn the top one by just a few
           degrees and large, ghostly patterns appear that are much bigger than
-          any dot: <strong>moiré</strong>.
+          any dot: <strong><abbr title="A large wavy or checked pattern that appears when two fine, regular patterns are overlaid slightly out of line">moiré</abbr></strong>.
         </p>
         <p>
           Where the two grids line up, dots sit on dots and lots of white
@@ -193,7 +193,7 @@
 
     <section class="demo" data-section="rosettes">
       <div class="text">
-        <h2>8. Screen angles and rosettes</h2>
+        <h2>8. <abbr title="In printing, a screen is the grid of dots for one ink; its angle is how far that grid is turned">Screen angles</abbr> and rosettes</h2>
         <p>
           A printer lays down cyan, magenta, yellow and black as four separate
           grids. If they were all at the same angle, the tiniest misalignment
@@ -204,7 +204,7 @@
           So each ink's grid is turned to its own angle, traditionally 15°, 75°,
           0° and 45°, spread as far apart as possible. The moiré that's left is
           a tight, regular pattern of little circles called
-          <strong>rosettes</strong>, too small to notice from reading distance.
+          <strong><abbr title="Small flower-like rings of dots formed where printing screens at different angles overlap">rosettes</abbr></strong>, too small to notice from reading distance.
         </p>
         <p class="hint">
           Switch <em>Screen angles</em> to "All at 0°" (perfect alignment:

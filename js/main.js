@@ -89,7 +89,11 @@ const SECTIONS = {
     },
     presetLabel: "Screen angles",
     presets: [
-      { label: "Print standard (C 15°, M 75°, Y 0°, K 45°)", angles: [15, 75, 0, 45] },
+      {
+        label: "Print standard (C 15°, M 75°, Y 0°, K 45°)",
+        title: "C cyan, M magenta, Y yellow, K key (black): the traditional angles for each ink's screen",
+        angles: [15, 75, 0, 45],
+      },
       { label: "All at 0°", angles: [0, 0, 0, 0] },
       { label: "All at 0°, magenta 2° off", angles: [0, 2, 0, 0] },
     ],

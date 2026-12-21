@@ -214,7 +214,7 @@ export class DotSection {
       } else if (name === "presets") {
         const d = {
           kind: "select", key: "preset", label: this.config.presetLabel ?? "Preset",
-          options: this.presets.map((p, i) => [String(i), p.label]),
+          options: this.presets.map((p, i) => [String(i), p.label, p.title]),
         };
         this.controls.push(ui.select(el, this.state, d, onInput));
       } else {
@@ -237,7 +237,7 @@ export class DotSection {
     });
     if (multi) rows.push(`<dt>Gaps show</dt><dd data-out="gap"></dd>`);
     rows.push(`<dt>Dots overlapping?</dt><dd data-out="overlap"></dd>`);
-    rows.push(`<dt title="How light the colour seen from afar looks: 0 is black, 100 is white, in even steps to the eye (CIE L*)">Lightness</dt><dd data-out="lightness"></dd>`);
+    rows.push(`<dt><abbr title="How light the colour seen from afar looks: 0 is black, 100 is white, in steps that look even to the eye (CIE L*, from the International Commission on Illumination)">Lightness</abbr></dt><dd data-out="lightness"></dd>`);
     dl.innerHTML = rows.join("");
     this.covEls = [...dl.querySelectorAll("[data-cov]")];
     this.chipEls = [...dl.querySelectorAll("[data-chip]")];
@@ -450,14 +450,15 @@ export class DotSection {
     }
 
     // Rotated layers: coverage per layer is exact, combinations are estimates.
-    const pct = f => `${cov.approximate ? "≈ " : ""}${(f * 100).toFixed(1)}%`;
+    const approx = `<abbr title="About: the colours' grids are at different angles, so this is an estimate">≈</abbr> `;
+    const pct = f => `${cov.approximate ? approx : ""}${(f * 100).toFixed(1)}%`;
     // "shows" only when opaque paint means the top colour hides the rest.
     const painted = s.blend === "source-over" && s.layers.every(l => l.alpha >= 1);
-    (painted ? cov.shows : cov.covers).forEach((f, i) => (this.covEls[i].textContent = pct(f)));
+    (painted ? cov.shows : cov.covers).forEach((f, i) => (this.covEls[i].innerHTML = pct(f)));
     this.verbEls.forEach(e => (e.textContent = painted ? "shows" : "covers"));
     this.chipEls.forEach((e, i) => (e.style.background = s.layers[i].colour));
-    if (this.out.gap) this.out.gap.textContent = pct(cov.gap);
-    this.out.overlap.textContent = cov.overlap > 0.0005 ? `yes, ${pct(cov.overlap)}` : "no";
+    if (this.out.gap) this.out.gap.innerHTML = pct(cov.gap);
+    this.out.overlap.innerHTML = cov.overlap > 0.0005 ? `yes, ${pct(cov.overlap)}` : "no";
     this.swatch.style.background = real;
     this.out.lightness.textContent = `${Math.round(lightness(real))} of 100`;
   }

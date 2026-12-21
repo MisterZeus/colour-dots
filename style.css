@@ -163,3 +163,11 @@ canvas {
 
 /* The playground has a long list of controls: keep its dots in view. */
 #playground .canvas-wrap { position: sticky; top: 0.75rem; z-index: 1; }
+
+/* Explained terms: dotted underline, help cursor. */
+abbr[title] {
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+  cursor: help;
+}

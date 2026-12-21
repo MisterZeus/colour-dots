@@ -3,6 +3,10 @@
 
 let uid = 0;
 
+// Units and terms in control readouts are wrapped in <abbr> so a hover (or a
+// screen reader) explains them. Format functions return trusted HTML.
+export const PX = `<abbr title="Pixels: CSS pixels, each about 1/96 of an inch at normal zoom">px</abbr>`;
+
 /**
  * Range slider. Optional toSlider/fromSlider map between state values and
  * slider positions (e.g. a log scale for zoom).
@@ -10,7 +14,7 @@ let uid = 0;
 export function range(parent, state, d, onInput) {
   const {
     key, label, min, max, step = 1,
-    format = v => `${v.toFixed(step < 1 ? 1 : 0)} px`,
+    format = v => `${v.toFixed(step < 1 ? 1 : 0)} ${PX}`,
     toSlider = v => v, fromSlider = v => v,
   } = d;
   const id = `ctl-${key}-${++uid}`;
@@ -23,11 +27,11 @@ export function range(parent, state, d, onInput) {
   const out = row.querySelector("output");
   const sync = () => {
     input.value = toSlider(state[key]);
-    out.textContent = format(state[key]);
+    out.innerHTML = format(state[key]);
   };
   input.addEventListener("input", () => {
     state[key] = fromSlider(+input.value);
-    out.textContent = format(state[key]);
+    out.innerHTML = format(state[key]);
     onInput(key);
   });
   sync();
@@ -67,20 +71,34 @@ export function toggle(parent, state, { key, label }, onInput) {
   return { input, sync() { input.checked = !!state[key]; } };
 }
 
-/** Drop-down menu. options: [[value, label], ...] */
+/**
+ * Drop-down menu. options: [[value, label, title?], ...]. Options can't hold
+ * markup, so a title (tooltip) explains any abbreviations in the label.
+ */
 export function select(parent, state, { key, label, options }, onInput) {
   const id = `ctl-${key}-${++uid}`;
   const row = el("div", "control");
   row.innerHTML = `<label for="${id}">${label}</label><select id="${id}"></select><output></output>`;
   const input = row.querySelector("select");
-  for (const [value, text] of options) input.add(new Option(text, value));
+  for (const [value, text, title] of options) {
+    const opt = new Option(text, value);
+    if (title) opt.title = title;
+    input.add(opt);
+  }
+  const showTitle = () => {
+    const t = input.selectedOptions[0]?.title;
+    if (t) input.title = t;
+    else input.removeAttribute("title");
+  };
+  showTitle();
+  input.addEventListener("change", showTitle);
   input.value = state[key];
   input.addEventListener("change", () => {
     state[key] = input.value;
     onInput(key);
   });
   parent.append(row);
-  return { input, sync() { input.value = state[key]; } };
+  return { input, sync() { input.value = state[key]; showTitle(); } };
 }
 
 /**

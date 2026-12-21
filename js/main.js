@@ -29,7 +29,32 @@ const SECTIONS = {
         { name: "B", colour: "#ffd400", radius: 9.5 },
       ],
     },
-    controls: ["radius:0", "radius:1", "spacing", "zoom", "blur", "colour:0", "colour:1", "background"],
+    controls: ["radius:0", "radius:1", "spacing", "zoom", "blur", "colours", "background"],
+  },
+  "three-colours": {
+    label: "Grid of red, green and blue dots on black, in diagonal stripes",
+    state: {
+      background: "#000000", spacing: 16, blend: "lighter",
+      layers: [
+        { name: "Red", colour: "#ff0000", radius: 5.5 },
+        { name: "Green", colour: "#00ff00", radius: 5.5 },
+        { name: "Blue", colour: "#0000ff", radius: 5.5 },
+      ],
+    },
+    controls: ["radius:0", "radius:1", "radius:2", "spacing", "zoom", "blur", "colours", "blend"],
+  },
+  "four-colours": {
+    label: "Grid of cyan, magenta, yellow and black dots on white",
+    state: {
+      background: "#ffffff", spacing: 16, blend: "multiply",
+      layers: [
+        { name: "Cyan", colour: "#00aeef", radius: 7 },
+        { name: "Magenta", colour: "#ec008c", radius: 7 },
+        { name: "Yellow", colour: "#fff200", radius: 7 },
+        { name: "Black", colour: "#231f20", radius: 3.5 },
+      ],
+    },
+    controls: ["radius:0", "radius:1", "radius:2", "radius:3", "spacing", "zoom", "blur", "colours", "blend"],
   },
 };
 

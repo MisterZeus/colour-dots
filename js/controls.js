@@ -67,6 +67,46 @@ export function toggle(parent, state, { key, label }, onInput) {
   return { input, sync() { input.checked = !!state[key]; } };
 }
 
+/** Drop-down menu. options: [[value, label], ...] */
+export function select(parent, state, { key, label, options }, onInput) {
+  const id = `ctl-${key}-${++uid}`;
+  const row = el("div", "control");
+  row.innerHTML = `<label for="${id}">${label}</label><select id="${id}"></select><output></output>`;
+  const input = row.querySelector("select");
+  for (const [value, text] of options) input.add(new Option(text, value));
+  input.value = state[key];
+  input.addEventListener("change", () => {
+    state[key] = input.value;
+    onInput(key);
+  });
+  parent.append(row);
+  return { input, sync() { input.value = state[key]; } };
+}
+
+/**
+ * One row with a colour picker per layer, to keep sections with many
+ * colours short on a phone. Binds to state.layers[i].colour.
+ */
+export function colours(parent, state, { label }, onInput) {
+  const row = el("div", "control colours");
+  row.innerHTML = `<label>${label}</label><div class="pickers"></div><output></output>`;
+  const box = row.querySelector(".pickers");
+  const inputs = state.layers.map((layer, i) => {
+    const input = document.createElement("input");
+    input.type = "color";
+    input.value = layer.colour;
+    input.title = input.ariaLabel = `${layer.name || `Colour ${i + 1}`} colour`;
+    input.addEventListener("input", () => {
+      layer.colour = input.value;
+      onInput("colour");
+    });
+    box.append(input);
+    return input;
+  });
+  parent.append(row);
+  return { sync() { inputs.forEach((inp, i) => (inp.value = state.layers[i].colour)); } };
+}
+
 function el(tag, cls) {
   const e = document.createElement(tag);
   e.className = cls;

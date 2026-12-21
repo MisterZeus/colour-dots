@@ -6,7 +6,7 @@ section has a canvas of dots and a few sliders. Dragging a slider makes the
 dots grow or shrink, and the reader watches how the perceived colour of the
 whole field changes.
 
-> Status: milestones 1–3 built (one colour on white and on black, section framework, two colours).
+> Status: milestones 1–4 built (one colour on white and on black, section framework, two colours, RGB light and CMYK ink).
 
 ---
 
@@ -62,9 +62,11 @@ Each section = heading, 1–3 short paragraphs, a canvas, controls.
    - Swatch showing the predicted average colour next to the canvas.
    - Default blue + yellow on white: optical mixing gives grey, not paint's
      green. B is drawn on top where dots overlap.
-4. **Three colours** — RGB on black (additive) as the default, with a preset
-   switch to CMY on white.
-5. **Four colours** — CMYK, introducing black for depth.
+4. **Three colours** — red, green, blue on black, diagonal stripes
+   (colour = (column + row) mod 3), overlaps add like light ("lighter").
+   "Overlaps" menu can switch to paint over / multiply for comparison.
+5. **Four colours** — cyan, magenta, yellow, black on white in 2×2 blocks,
+   overlaps multiply like ink. Black starts smaller, for depth.
 6. **Non-square grids** — switch between square, hexagonal (triangular
    lattice) and rotated square; per-colour grid angle sliders to reveal moiré
    and rosette patterns.
@@ -96,6 +98,7 @@ Each section = heading, 1–3 short paragraphs, a canvas, controls.
 {
   background: "#ffffff",
   spacing: 20,                    // CSS px between nearest dots
+  blend: "source-over",           // how overlapping dots combine
   zoom: 1,                        // "Step back" scale
   blur: false,                    // "Squint"
   lattice: "square",
@@ -104,8 +107,8 @@ Each section = heading, 1–3 short paragraphs, a canvas, controls.
     { name: "B", colour: "#ffd400", radius: 9.5 },
   ],
 }
-// Later milestones add per-layer alpha, blend mode, and per-layer lattice
-// angle/offset.
+// Milestone 4 added `blend`: "source-over" | "lighter" | "multiply".
+// Later milestones add per-layer alpha and per-layer lattice angle/offset.
 ```
 Sections are just different starting states plus a list of which controls are
 visible. That keeps the 1→2→3→4 colour progression as configuration rather than
@@ -146,9 +149,15 @@ new code.
   disc ∩ cell (implemented in milestone 1).
 - Hex lattice, no overlap: coverage = `2πr² / (√3·s²)`.
 - Any layout, any number of colours, with overlap: `cellCoverage` samples a
-  240×240 grid over one period, rasterising each dot's bounding box (~2 ms per
-  update). Reports visible area per colour (later layers on top), gaps and
-  overlap. Implemented in milestone 3; matches the exact formulas to <0.1%.
+  240×240 grid over one period, rasterising each dot's bounding box (~1–2 ms
+  per update). It records which combination of colours covers each sample,
+  giving the area of every region (bitmask of layers). Matches the exact
+  formulas to <0.1%.
+- Region colours per blend mode (milestone 4): paint over = top colour; add
+  light = background + colours, clipped at 255; multiply ink = background ×
+  colours. The swatch averages region colours in linear light; the canvas's
+  sub-pixel fill averages them in sRGB. Canvas averages measured in Chrome
+  match the maths in all three modes.
 - Predicted optical mix: coverage-weighted average of the layer colours and the
   background, done in **linear light** (convert sRGB → linear, average,
   convert back). Show the naive sRGB average alongside as a teaching point.
@@ -169,7 +178,7 @@ new code.
 | 1 | **One colour** ✅ | Square lattice, radius + spacing sliders, coverage readout, DPR-correct canvas. |
 | 2 | **Section framework** ✅ | `DotSection` + config-driven controls; scroll page with 2+ sections. |
 | 3 | **Two colours** ✅ | Interleaved lattices, colour pickers, predicted-mix swatch. |
-| 4 | **Three and four colours** | RGB additive and CMY/CMYK subtractive presets with blend modes. |
+| 4 | **Three and four colours** ✅ | RGB additive and CMY/CMYK subtractive presets with blend modes. |
 | 5 | **Non-square grids** | Hex and rotated lattices, per-layer angle, moiré demo. |
 | 6 | **Overlap and alpha** | Radius beyond touching, alpha sliders, numeric coverage. |
 | 7 | **Playground + sharing** | All controls, URL-hash state. |

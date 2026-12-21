@@ -1,14 +1,15 @@
 // A DotSection = state + canvas + controls + readout, built from config.
 //
 // State shape:
-//   { background, spacing, zoom, blur, lattice: "square",
+//   { background, spacing, zoom, blur, lattice: "square", blend,
 //     layers: [{ name, colour, radius }, ...] }
-// Layers are drawn in order: later layers sit on top where dots overlap.
+// Layers are drawn in order with the blend mode: "source-over" (later layers
+// paint over earlier ones), "lighter" (add light) or "multiply" (ink).
 
 import * as ui from "./controls.js";
 import { drawField } from "./renderer.js";
 import { squareCell } from "./lattice.js";
-import { cellCoverage, opticalMixMany, srgbMixMany } from "./coverage.js";
+import { cellCoverage, regionColours, fieldAverage } from "./coverage.js";
 
 // Zoom slider runs on a log scale: position 0 → 100%, position 100 → ~2%.
 const ZOOM_DECADES = 1.7;
@@ -25,6 +26,11 @@ const SECTION_CONTROLS = {
   },
   background: { kind: "colour", key: "background", label: "Background" },
   blur: { kind: "toggle", key: "blur", label: "Squint (blur)" },
+  colours: { kind: "colours", label: "Colours" },
+  blend: {
+    kind: "select", key: "blend", label: "Overlaps",
+    options: [["source-over", "Paint over"], ["lighter", "Add light"], ["multiply", "Multiply ink"]],
+  },
 };
 
 /** Controls that act on one layer, written "radius:0", "colour:1" in config. */
@@ -39,6 +45,7 @@ const DEFAULT_STATE = {
   zoom: 1,
   blur: false,
   lattice: "square",
+  blend: "source-over",
   layers: [{ name: "", colour: "#e63946", radius: 7 }],
 };
 
@@ -107,15 +114,20 @@ export class DotSection {
 
   buildReadout(dl) {
     const multi = this.state.layers.length > 1;
+    // Multi-colour labels say "shows" (top colour wins) or "covers" (colours
+    // blend), set in draw() because the blend mode can change.
     const rows = this.state.layers.map((l, i) => {
-      const label = multi ? `${l.name || `Colour ${i + 1}`} shows` : "Area covered";
-      return `<dt>${multi ? `<i class="chip" data-chip="${i}"></i>` : ""}${label}</dt><dd data-cov="${i}"></dd>`;
+      const label = multi
+        ? `<i class="chip" data-chip="${i}"></i>${l.name || `Colour ${i + 1}`} <span class="verb"></span>`
+        : "Area covered";
+      return `<dt>${label}</dt><dd data-cov="${i}"></dd>`;
     });
     if (multi) rows.push(`<dt>Gaps show</dt><dd data-out="gap"></dd>`);
     rows.push(`<dt>Dots overlapping?</dt><dd data-out="overlap"></dd>`);
     dl.innerHTML = rows.join("");
     this.covEls = [...dl.querySelectorAll("[data-cov]")];
     this.chipEls = [...dl.querySelectorAll("[data-chip]")];
+    this.verbEls = [...dl.querySelectorAll(".verb")];
     this.out = Object.fromEntries([...dl.querySelectorAll("[data-out]")].map(e => [e.dataset.out, e]));
   }
 
@@ -170,10 +182,10 @@ export class DotSection {
   draw() {
     this.dirty = false;
     const s = this.state;
-    const colours = s.layers.map(l => l.colour);
     const cov = cellCoverage(this.cell, s.layers.map(l => l.radius));
+    const cols = regionColours(s.layers.map(l => l.colour), s.background, s.blend, cov.regions.length);
     drawField(this.ctx, this.canvas.width, this.canvas.height, this.dpr || 1, this.cell, s,
-      srgbMixMany(colours, cov.layers, s.background));
+      fieldAverage(cov.regions, cols, false));
 
     // "Squint": blur by about one on-screen dot spacing so the dots melt.
     const blurPx = s.blur ? Math.max(1, s.spacing * s.zoom * 0.6) : 0;
@@ -181,10 +193,12 @@ export class DotSection {
     this.wrap.style.background = s.background;
 
     const pct = f => `${(f * 100).toFixed(1)}%`;
-    cov.layers.forEach((f, i) => (this.covEls[i].textContent = pct(f)));
+    const painted = s.blend === "source-over";
+    (painted ? cov.shows : cov.covers).forEach((f, i) => (this.covEls[i].textContent = pct(f)));
+    this.verbEls.forEach(e => (e.textContent = painted ? "shows" : "covers"));
     this.chipEls.forEach((e, i) => (e.style.background = s.layers[i].colour));
     if (this.out.gap) this.out.gap.textContent = pct(cov.gap);
     this.out.overlap.textContent = cov.overlap > 0.0005 ? `yes, ${pct(cov.overlap)}` : "no";
-    this.swatch.style.background = opticalMixMany(colours, cov.layers, s.background);
+    this.swatch.style.background = fieldAverage(cov.regions, cols, true);
   }
 }

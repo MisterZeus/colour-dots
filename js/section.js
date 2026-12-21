@@ -3,7 +3,7 @@
 // State shape:
 //   { background, spacing, zoom, blur, blend, preset,
 //     lattice: "square" | "hex", arrangement: "interleaved" | "overlaid",
-//     layers: [{ name, colour, radius, angle }, ...] }
+//     layers: [{ name, colour, radius, angle, alpha }, ...] }
 // Layers are drawn in order with the blend mode: "source-over" (later layers
 // paint over earlier ones), "lighter" (add light) or "multiply" (ink).
 // interleaved: colours take turns on one lattice. overlaid: each colour has
@@ -44,6 +44,10 @@ const SECTION_CONTROLS = {
 const LAYER_CONTROLS = {
   radius: name => ({ kind: "range", key: "radius", label: name ? `${name} size` : "Dot size", min: 0, max: 17, step: 0.1 }),
   colour: name => ({ kind: "colour", key: "colour", label: name ? `${name} colour` : "Dot colour" }),
+  alpha: name => ({
+    kind: "range", key: "alpha", label: name ? `${name} opacity` : "Opacity",
+    min: 0, max: 1, step: 0.01, format: v => `${Math.round(v * 100)}%`,
+  }),
   angle: name => ({
     kind: "range", key: "angle", label: name ? `${name} angle` : "Angle",
     min: 0, max: 90, step: 0.5, format: v => `${v.toFixed(1)}°`,
@@ -70,7 +74,10 @@ export class DotSection {
   constructor(root, config) {
     this.root = root;
     this.state = structuredClone({ ...DEFAULT_STATE, ...config.state });
-    for (const l of this.state.layers) l.angle ??= 0;
+    for (const l of this.state.layers) {
+      l.angle ??= 0;
+      l.alpha ??= 1;
+    }
     this.presets = config.presets ?? [];
     if (this.presets.length) this.applyPreset(false);
     this.initial = structuredClone(this.state);
@@ -232,7 +239,8 @@ export class DotSection {
     this.dirty = false;
     const s = this.state;
     const cov = this.coverage();
-    const cols = regionColours(s.layers.map(l => l.colour), s.background, s.blend, cov.regions.length);
+    const cols = regionColours(s.layers.map(l => l.colour), s.background, s.blend,
+      cov.regions.length, s.layers.map(l => l.alpha));
     drawField(this.ctx, this.canvas.width, this.canvas.height, this.dpr || 1,
       this.layerCells, this.anchor, s, fieldAverage(cov.regions, cols, false));
 
@@ -243,7 +251,8 @@ export class DotSection {
 
     // Rotated layers: coverage per layer is exact, combinations are estimates.
     const pct = f => `${cov.approximate ? "≈ " : ""}${(f * 100).toFixed(1)}%`;
-    const painted = s.blend === "source-over";
+    // "shows" only when opaque paint means the top colour hides the rest.
+    const painted = s.blend === "source-over" && s.layers.every(l => l.alpha >= 1);
     (painted ? cov.shows : cov.covers).forEach((f, i) => (this.covEls[i].textContent = pct(f)));
     this.verbEls.forEach(e => (e.textContent = painted ? "shows" : "covers"));
     this.chipEls.forEach((e, i) => (e.style.background = s.layers[i].colour));

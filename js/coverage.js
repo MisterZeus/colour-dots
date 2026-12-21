@@ -119,21 +119,36 @@ export function independentCoverage(covers, selfOverlap = []) {
 
 /**
  * The colour (sRGB 0–255) of every region from cellCoverage, as the canvas
- * draws it: background first, then each layer with the blend mode.
- * - "source-over": the top layer's colour (paint over)
- * - "lighter":     background + every layer's colour, clipped at 255 (light adds)
- * - "multiply":    background × every layer's colour (inks filter light)
+ * draws it: background first, then each layer with the blend mode, at that
+ * layer's opacity a (0–1). With B the blended colour:
+ * - "source-over": B = layer colour (paint over)
+ * - "lighter":     background + every layer's colour, clipped at 255 (light
+ *                  adds); a layer at opacity a adds a × its colour
+ * - "multiply":    B = below × layer colour (inks filter light)
+ * and for paint over and multiply the result is mixed back with what was
+ * below: below × (1 − a) + B × a. These match the canvas's own compositing
+ * (done on sRGB values), so the zoomed-out canvas and the maths agree.
+ *
+ * @param {string[]} hexes  layer colours
+ * @param {string} bgHex
+ * @param {string} blend
+ * @param {number} count  number of regions (2^layers)
+ * @param {number[]} [alphas]  layer opacities, default 1
  */
-export function regionColours(hexes, bgHex, blend, count) {
+export function regionColours(hexes, bgHex, blend, count, alphas = []) {
   const bg = hexToRgb(bgHex), cols = hexes.map(hexToRgb);
   const out = [];
   for (let m = 0; m < count; m++) {
     let c = bg.slice();
     for (let l = 0; l < cols.length; l++) {
       if (!(m & (1 << l))) continue;
-      if (blend === "lighter") c = c.map((v, i) => Math.min(255, v + cols[l][i]));
-      else if (blend === "multiply") c = c.map((v, i) => (v * cols[l][i]) / 255);
-      else c = cols[l].slice();
+      const a = alphas[l] ?? 1, src = cols[l];
+      if (blend === "lighter") {
+        c = c.map((v, i) => Math.min(255, v + src[i] * a));
+      } else {
+        const B = blend === "multiply" ? c.map((v, i) => (v * src[i]) / 255) : src;
+        c = c.map((v, i) => v * (1 - a) + B[i] * a);
+      }
     }
     out.push(c);
   }

@@ -6,8 +6,8 @@
 // every layer can sit at its own angle. Drawing cost is bounded no matter how
 // many dots are on screen.
 //
-// Layers are composited onto the background in order with the section's
-// blend mode: "source-over" (later layers paint over earlier ones),
+// Layers are composited onto the background in order, each at its own
+// opacity, with the section's blend mode: "source-over" (later layers paint over earlier ones),
 // "lighter" (colours add, like light) or "multiply" (colours filter each
 // other, like ink).
 //
@@ -30,7 +30,7 @@ const FADE_END_PX = 3;    // …and where the fill is fully solid
  *   one cell per layer, all in the same lattice coordinates
  * @param {[number, number]} anchor  lattice point to place at the canvas centre
  * @param {{ background:string, spacing:number, zoom:number, blend:string,
- *           layers:{colour:string, radius:number, angle?:number}[] }} st
+ *           layers:{colour:string, radius:number, angle?:number, alpha?:number}[] }} st
  * @param {string} averageColour  exact sRGB average of the field (fieldAverage)
  */
 export function drawField(ctx, W, H, dpr, layerCells, anchor, st, averageColour) {
@@ -63,9 +63,11 @@ export function drawField(ctx, W, H, dpr, layerCells, anchor, st, averageColour)
       .translateSelf(-anchor[0] * z, -anchor[1] * z)
       .scaleSelf(sx, sy);
     pattern.setTransform(m);
+    ctx.globalAlpha = layer.alpha ?? 1;  // the whole layer is see-through
     ctx.fillStyle = pattern;
     ctx.fillRect(0, 0, W, H);
   });
+  ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = "source-over";
 
   if (solid > 0) {

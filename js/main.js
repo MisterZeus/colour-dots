@@ -94,6 +94,17 @@ const SECTIONS = {
     ],
     controls: ["presets", "radius:0", "radius:1", "radius:2", "radius:3", "spacing", "zoom", "blur", "colours"],
   },
+  "see-through": {
+    label: "Checkerboard of overlapping red and blue see-through dots on white",
+    state: {
+      background: "#ffffff", spacing: 20, blend: "source-over",
+      layers: [
+        { name: "Red", colour: "#e63946", radius: 13, alpha: 1 },
+        { name: "Blue", colour: "#1d4ed8", radius: 13, alpha: 0.5 },
+      ],
+    },
+    controls: ["alpha:0", "alpha:1", "radius:0", "radius:1", "spacing", "zoom", "blur", "colours", "blend"],
+  },
 };
 
 for (const root of document.querySelectorAll("section[data-section]")) {

@@ -104,3 +104,11 @@ canvas {
   display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%;
   margin-right: 0.4rem; vertical-align: -0.05rem; border: 1px solid var(--line);
 }
+
+.control select {
+  font: inherit; font-size: 0.9rem; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 0.3rem 0.4rem;
+  max-width: 100%;
+}
+.control .pickers { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.control .pickers input[type="color"] { width: 2.5rem; }

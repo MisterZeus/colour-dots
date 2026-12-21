@@ -6,7 +6,10 @@
 // pixel with the zoom-out slider. (Drawing a big tile and letting the pattern
 // shrink it does not average properly and comes out too dark.)
 //
-// Layers are drawn in order, so later layers sit on top where dots overlap.
+// The tile holds the background too, then each layer is drawn in order with
+// the section's blend mode: "source-over" (later layers paint over earlier
+// ones), "lighter" (colours add, like light) or "multiply" (colours filter
+// each other, like ink).
 //
 // Below a couple of device pixels between dots, browser antialiasing of tiny
 // circles stops being accurate (the field drifts too light). So as dots get
@@ -24,8 +27,9 @@ const FADE_END_PX = 3;    // …and where the fill is fully solid
  * @param {number} H  canvas height in device px
  * @param {number} dpr
  * @param {{ w:number, h:number, dots:[number,number,number][] }} cell
- * @param {{ background:string, spacing:number, zoom:number, layers:{colour:string, radius:number}[] }} st
- * @param {string} averageColour  exact sRGB average of the field (srgbMixMany)
+ * @param {{ background:string, spacing:number, zoom:number, blend:string,
+ *            layers:{colour:string, radius:number}[] }} st
+ * @param {string} averageColour  exact sRGB average of the field (fieldAverage)
  */
 export function drawField(ctx, W, H, dpr, cell, st, averageColour) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -51,8 +55,11 @@ export function drawField(ctx, W, H, dpr, cell, st, averageColour) {
   const tile = getTile(T);
   const t = tile.getContext("2d");
   t.setTransform(1, 0, 0, 1, 0, 0);
-  t.clearRect(0, 0, T, T);
+  t.globalCompositeOperation = "source-over";
+  t.fillStyle = st.background;
+  t.fillRect(0, 0, T, T);
   t.setTransform(k, 0, 0, k, 0, 0);
+  t.globalCompositeOperation = st.blend || "source-over";
 
   st.layers.forEach((layer, li) => {
     const r = layer.radius;
@@ -73,6 +80,7 @@ export function drawField(ctx, W, H, dpr, cell, st, averageColour) {
     t.fillStyle = layer.colour;
     t.fill(path);
   });
+  t.globalCompositeOperation = "source-over";
 
   const pattern = ctx.createPattern(tile, "repeat");
   // Tiny correction for rounding T to whole pixels, and put the first dot's

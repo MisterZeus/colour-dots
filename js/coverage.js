@@ -22,30 +22,34 @@ export function squareCoverage(r, s) {
 }
 
 /**
- * Visible area of each layer for any periodic cell, found by sampling a
- * regular grid of points across one period. Layers later in the list sit on
- * top, matching the draw order. Works for overlapping dots and any lattice
- * (dots must be smaller than one period, which the radius limits ensure).
+ * Which layers cover how much of the area, for any periodic cell, found by
+ * sampling a regular grid of points across one period. Works for overlapping
+ * dots and any lattice (dots must be no wider than two periods, which the
+ * radius limits ensure).
+ *
+ * The key result is `regions`: for every combination of layers (a bitmask,
+ * bit l = layer l), the fraction of area covered by exactly that combination.
+ * regions[0] is bare background. Everything else is derived from it, so the
+ * colour of each region can be worked out for any blend mode.
  *
  * @param {{ w:number, h:number, dots:[number,number,number][] }} cell
  * @param {number[]} radii  radius of each layer
  * @param {number} n  samples per side (n² points; 240 → error well under 0.1%)
- * @returns {{ layers: number[], gap: number, overlap: number }}
- *   Fraction of area showing each layer, showing background, and covered by
- *   more than one dot.
+ * @returns {{ regions: Float64Array, shows: number[], covers: number[],
+ *             gap: number, overlap: number }}
+ *   shows: area where each layer is the top one (normal painting order);
+ *   covers: area each layer's dots cover at all; overlap: area under more
+ *   than one dot (including dots of the same colour).
  */
 export function cellCoverage(cell, radii, n = 240) {
-  // For each sample point, track the topmost layer covering it and how many
-  // dots cover it. Each dot only visits the samples inside its bounding box,
+  // For each sample point, record which layers cover it (bitmask) and how
+  // many dots do. Each dot only visits the samples inside its bounding box,
   // wrapping round the period edges, so cost scales with dot area.
-  const top = new Int8Array(n * n).fill(-1);
+  const mask = new Uint8Array(n * n);
   const hits = new Uint8Array(n * n);
   const sx = cell.w / n, sy = cell.h / n;
-  // Draw order: layer 0 first, so a later layer overwrites "top".
-  const order = cell.dots
-    .filter(([, , l]) => radii[l] > 0)
-    .sort((p, q) => p[2] - q[2]);
-  for (const [x, y, l] of order) {
+  for (const [x, y, l] of cell.dots) {
+    if (radii[l] <= 0) continue;
     const r = radii[l], r2 = r * r;
     const a0 = Math.ceil((x - r) / sx - 0.5), a1 = Math.floor((x + r) / sx - 0.5);
     const b0 = Math.ceil((y - r) / sy - 0.5), b1 = Math.floor((y + r) / sy - 0.5);
@@ -56,20 +60,64 @@ export function cellCoverage(cell, radii, n = 240) {
         const dx = (a + 0.5) * sx - x;
         if (dx * dx + dy * dy > r2) continue;
         const k = row + (((a % n) + n) % n);
-        top[k] = l;
+        mask[k] |= 1 << l;
         hits[k]++;
       }
     }
   }
-  const counts = new Array(radii.length).fill(0);
-  let gap = 0, overlap = 0;
-  for (let k = 0; k < n * n; k++) {
-    if (top[k] < 0) gap++;
-    else counts[top[k]]++;
+  const L = radii.length, N = n * n;
+  const regions = new Float64Array(1 << L);
+  let overlap = 0;
+  for (let k = 0; k < N; k++) {
+    regions[mask[k]]++;
     if (hits[k] > 1) overlap++;
   }
-  const N = n * n;
-  return { layers: counts.map(c => c / N), gap: gap / N, overlap: overlap / N };
+  const shows = new Array(L).fill(0), covers = new Array(L).fill(0);
+  for (let m = 0; m < regions.length; m++) {
+    regions[m] /= N;
+    if (!m) continue;
+    shows[31 - Math.clz32(m)] += regions[m];            // highest layer on top
+    for (let l = 0; l < L; l++) if (m & (1 << l)) covers[l] += regions[m];
+  }
+  return { regions, shows, covers, gap: regions[0], overlap: overlap / N };
+}
+
+/**
+ * The colour (sRGB 0–255) of every region from cellCoverage, as the canvas
+ * draws it: background first, then each layer with the blend mode.
+ * - "source-over": the top layer's colour (paint over)
+ * - "lighter":     background + every layer's colour, clipped at 255 (light adds)
+ * - "multiply":    background × every layer's colour (inks filter light)
+ */
+export function regionColours(hexes, bgHex, blend, count) {
+  const bg = hexToRgb(bgHex), cols = hexes.map(hexToRgb);
+  const out = [];
+  for (let m = 0; m < count; m++) {
+    let c = bg.slice();
+    for (let l = 0; l < cols.length; l++) {
+      if (!(m & (1 << l))) continue;
+      if (blend === "lighter") c = c.map((v, i) => Math.min(255, v + cols[l][i]));
+      else if (blend === "multiply") c = c.map((v, i) => (v * cols[l][i]) / 255);
+      else c = cols[l].slice();
+    }
+    out.push(c);
+  }
+  return out;
+}
+
+/**
+ * Average colour of a field from its regions.
+ * linear = true: averaged in linear light, how light really adds up at a
+ * distance (the "seen from afar" swatch). linear = false: averaged on sRGB
+ * values, which is what the browser shows for dots smaller than a pixel.
+ */
+export function fieldAverage(regions, colours, linear) {
+  const sum = [0, 0, 0];
+  regions.forEach((f, m) => {
+    if (!f) return;
+    colours[m].forEach((v, i) => (sum[i] += f * (linear ? toLinear(v) : v)));
+  });
+  return rgbToHex(linear ? sum.map(toSrgb) : sum);
 }
 
 // --- colour helpers ---------------------------------------------------------
@@ -91,38 +139,3 @@ const toSrgb = c => {
   const v = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
   return Math.max(0, Math.min(255, v * 255));
 };
-
-/**
- * Colour the eye sees from a distance: coverage-weighted mix of dot and
- * background, averaged in linear light (how light physically adds up).
- */
-export function opticalMix(dotHex, bgHex, coverage) {
-  return opticalMixMany([dotHex], [coverage], bgHex);
-}
-
-/**
- * Same, for several colours: each colour weighted by the fraction of area it
- * visibly covers, the background filling the rest.
- */
-export function opticalMixMany(hexes, fractions, bgHex) {
-  const bg = hexToRgb(bgHex).map(toLinear);
-  const gap = Math.max(0, 1 - fractions.reduce((s, f) => s + f, 0));
-  const sum = bg.map(v => v * gap);
-  hexes.forEach((h, k) => {
-    hexToRgb(h).map(toLinear).forEach((v, i) => (sum[i] += v * fractions[k]));
-  });
-  return rgbToHex(sum.map(toSrgb));
-}
-
-/**
- * Coverage-weighted average done directly on sRGB values (no linear-light
- * conversion). This is what a browser shows when it antialiases dots smaller
- * than a pixel, so it's what the zoomed-out canvas should look like. It is
- * darker than opticalMixMany, which is how light really adds up.
- */
-export function srgbMixMany(hexes, fractions, bgHex) {
-  const gap = Math.max(0, 1 - fractions.reduce((s, f) => s + f, 0));
-  const sum = hexToRgb(bgHex).map(v => v * gap);
-  hexes.forEach((h, k) => hexToRgb(h).forEach((v, i) => (sum[i] += v * fractions[k])));
-  return rgbToHex(sum);
-}

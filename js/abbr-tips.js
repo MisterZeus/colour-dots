@@ -6,8 +6,10 @@
 // pen), or when a focusable term gets Enter or Space. Mouse clicks are left
 // alone: hover already works, and a click may be selecting something.
 //
-// The pop-up closes on a second tap, a tap elsewhere, Escape, scrolling or
-// resizing. While open, the term points to it with aria-describedby.
+// The pop-up closes on a second tap, a tap elsewhere, Escape, resizing, or
+// scrolling whatever contains the term (other panes may scroll in response
+// to the tap, and that shouldn't close it). While open, the term points to
+// the pop-up with aria-describedby.
 //
 // No dependencies, no inline HTML styles (positions are set through the
 // CSSOM), so it works under a strict Content-Security-Policy. Style it with
@@ -87,6 +89,9 @@ export function initAbbrTips({ focusable } = {}) {
   });
 
   document.addEventListener('focusout', e => { if (e.target === current) hide(); });
-  addEventListener('scroll', hide, { capture: true, passive: true });
+  addEventListener('scroll', e => {
+    const t = e.target;
+    if (current && (t === document || t.contains?.(current))) hide();
+  }, { capture: true, passive: true });
   addEventListener('resize', hide);
 }

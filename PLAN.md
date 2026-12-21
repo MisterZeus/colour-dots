@@ -6,7 +6,7 @@ section has a canvas of dots and a few sliders. Dragging a slider makes the
 dots grow or shrink, and the reader watches how the perceived colour of the
 whole field changes.
 
-> Status: milestones 1–8 built (one colour on white and on black, section framework, two colours, RGB light and CMYK ink, hexagonal grids, moiré and screen angles, see-through dots, playground with shareable links, and polish: animated header, Animate! buttons, phone layout, performance, copy). Open: a licence (§8).
+> Status: milestones 1–8 built (one colour on white and on black, section framework, two colours, RGB light and CMYK ink, hexagonal grids, moiré and screen angles, see-through dots, playground with shareable links, and polish: animated header, Animate! buttons, phone layout, performance, copy).
 
 ---
 
@@ -288,7 +288,7 @@ Measured in Chrome, scored with CIEDE2000 (ΔE; about 1–2 is just visible).
   the "like the browser" option.
 - ~~A "zoom" slider separate from spacing?~~ — yes: "Step back" scales the
   whole picture, "Grid spacing" changes the lattice (milestone 2).
-- Licence: MIT for code? Something else for the written explanations?
+- ~~Licence~~ — MIT for the whole repository, code and text (`LICENSE`).
 - ~~Hosting name~~ — served at https://greeky.org/colour-dots/ (GitHub
   Pages, custom domain).
 

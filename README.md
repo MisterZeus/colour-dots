@@ -79,3 +79,7 @@ ES modules need to be served over HTTP, not opened as a file:
 python3 -m http.server
 # then open http://localhost:8000
 ```
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

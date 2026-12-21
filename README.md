@@ -9,7 +9,7 @@ See [PLAN.md](PLAN.md) for the full plan and milestones.
 
 ## Status
 
-Milestone 7: ten sections. One colour on white, the same dots on black, two
+Milestones 1–8 done: ten sections. One colour on white, the same dots on black, two
 colours on a checkerboard (blue and yellow make grey, not green), red/green/blue
 light on black, cyan/magenta/yellow/black ink on white, a hexagonal grid
 (dots pack to 90.7% before touching, vs 78.5% on a square grid), moiré from

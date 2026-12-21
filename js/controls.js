@@ -77,8 +77,8 @@ export function toggle(parent, state, { key, label }, onInput) {
  */
 export function select(parent, state, { key, label, options }, onInput) {
   const id = `ctl-${key}-${++uid}`;
-  const row = el("div", "control");
-  row.innerHTML = `<label for="${id}">${label}</label><select id="${id}"></select><output></output>`;
+  const row = el("div", "control wide");
+  row.innerHTML = `<label for="${id}">${label}</label><select id="${id}"></select>`;
   const input = row.querySelector("select");
   for (const [value, text, title] of options) {
     const opt = new Option(text, value);
@@ -106,8 +106,8 @@ export function select(parent, state, { key, label, options }, onInput) {
  * colours short on a phone. Binds to state.layers[i].colour.
  */
 export function colours(parent, state, { label }, onInput) {
-  const row = el("div", "control colours");
-  row.innerHTML = `<label>${label}</label><div class="pickers"></div><output></output>`;
+  const row = el("div", "control colours wide");
+  row.innerHTML = `<label>${label}</label><div class="pickers"></div>`;
   const box = row.querySelector(".pickers");
   const inputs = state.layers.map((layer, i) => {
     const input = document.createElement("input");

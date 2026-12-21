@@ -15,7 +15,9 @@ light on black, cyan/magenta/yellow/black ink on white, a hexagonal grid
 (dots pack to 90.7% before touching, vs 78.5% on a square grid), moiré from
 two slightly rotated grids, printing's screen angles and rosettes,
 see-through dots, and a playground with every setting. The header has a
-slowly drifting field of the playground's dots behind the title.
+slowly drifting field of the playground's dots behind the title, and every
+section has an "Animate!" button under its canvas that sets its sliders
+drifting the same way (touch any control to stop).
 
 Every section has an "Open in playground" button. The playground's
 "Copy link" button (and the address bar) give a link to the exact setup,
@@ -47,6 +49,7 @@ opacity still composite on sRGB numbers, like the rest of the web.
 | File | Role |
 |---|---|
 | `js/hero.js` | The header's background: the playground's starting dots, with grid angle, sizes and spacing drifting slowly (one still frame for reduced motion) |
+| `js/drift.js` | Slow sine waves shared by the header and the Animate! buttons |
 | `js/main.js` | Section config: starting state (background, spacing, colour layers) and which controls each section shows |
 | `js/section.js` | `DotSection`: state, canvas, controls, readout, visibility-aware redraw |
 | `js/abbr-tips.js` | Tap (or Enter on) a dotted-underlined term to see its explanation; shared with Oggrok |

@@ -3,7 +3,7 @@
 // same renderer, with a few of its "sliders" drifting slowly on their own.
 //
 // Each setting follows a slow sine wave around the playground's value, with
-// periods that don't line up, so the picture never quite repeats:
+// periods that don't line up (js/drift.js), so the picture never quite repeats:
 //   - Grid angle turns back and forth by up to ±12°.
 //   - Each colour's size breathes between about 4.5 and 9.5.
 //   - Grid spacing drifts between 16 and 20.
@@ -16,6 +16,7 @@
 import { drawField } from "./renderer.js";
 import { latticeCell, layerOnly } from "./lattice.js";
 import { cellCoverage, regionColours, fieldAverage } from "./coverage.js";
+import { wave, ANGLE_PERIOD, SPACING_PERIOD, RADIUS_PERIODS } from "./drift.js";
 
 // Copied from the playground's config in main.js (its first three colours).
 const BASE = {
@@ -33,12 +34,6 @@ const BASE = {
 
 const FPS = 30;  // slow motion doesn't need more, and it halves the work
 
-// Seconds per full swing of each setting.
-const ANGLE_PERIOD = 90;
-const SPACING_PERIOD = 47;
-const RADIUS_PERIODS = [23, 31, 37];
-
-const wave = (t, period, phase = 0) => Math.sin((2 * Math.PI * t) / period + phase);
 
 /** The setup at time t (seconds). */
 function stateAt(t, background) {

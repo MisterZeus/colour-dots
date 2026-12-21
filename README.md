@@ -9,15 +9,18 @@ See [PLAN.md](PLAN.md) for the full plan and milestones.
 
 ## Status
 
-Milestone 4: five sections. One colour on white, the same dots on black, two
+Milestone 5: eight sections. One colour on white, the same dots on black, two
 colours on a checkerboard (blue and yellow make grey, not green), red/green/blue
-light on black (overlaps add up to yellow, cyan, magenta and white), and
-cyan/magenta/yellow/black ink on white (overlaps multiply to red, green, blue).
-Each section has sliders for each colour's dot size, grid spacing and a
-log-scale "Step back" zoom, a "Squint" blur toggle, colour pickers, an
-"Overlaps" blend mode (paint over / add light / multiply ink) where relevant,
-a coverage readout per colour, a predicted "seen from afar" swatch (mixed in
-linear light) and a Reset button.
+light on black, cyan/magenta/yellow/black ink on white, a hexagonal grid
+(dots pack to 90.7% before touching, vs 78.5% on a square grid), moiré from
+two slightly rotated grids, and printing's screen angles and rosettes.
+
+Controls vary by section: each colour's dot size, grid spacing, log-scale
+"Step back" zoom, "Squint" blur, colour pickers, blend mode for overlaps
+(paint over / add light / multiply ink), grid type (square / hexagonal),
+grid angle, and screen-angle presets. Each section has a coverage readout per
+colour, a predicted "seen from afar" swatch (mixed in linear light) and a
+Reset button.
 
 ## Code layout
 
@@ -26,9 +29,9 @@ linear light) and a Reset button.
 | `js/main.js` | Section config: starting state (background, spacing, colour layers) and which controls each section shows |
 | `js/section.js` | `DotSection`: state, canvas, controls, readout, visibility-aware redraw |
 | `js/controls.js` | Slider / colour / colour-row / menu / toggle builders |
-| `js/renderer.js` | Draws the field by repeating one tile (background + blended layers) with a canvas pattern |
-| `js/lattice.js` | Lattice geometry: one period of each lattice, dots tagged by colour layer |
-| `js/coverage.js` | Area covered by each combination of colours (sampled over one period), region colours per blend mode, averages in linear light and sRGB |
+| `js/renderer.js` | Draws each colour layer as one repeated tile (a canvas pattern that can be rotated), blended onto the background |
+| `js/lattice.js` | Lattice geometry: one period of a square or hexagonal lattice, colours interleaved or overlaid |
+| `js/coverage.js` | Area covered by each combination of colours (sampled exactly, or estimated for rotated layers), region colours per blend mode, averages in linear light and sRGB |
 
 To add a section: add a `<section class="demo" data-section="name">` with its
 prose to `index.html`, and a matching entry in `SECTIONS` in `js/main.js`.
@@ -39,6 +42,9 @@ Once GitHub Pages is on (Settings → Pages → Deploy from a branch → `main`,
 `/ (root)`), the page is served at
 <https://misterzeus.github.io/colour-dots/>. There's no build step; the
 `.nojekyll` file tells Pages to serve the files as they are.
+
+`tools/og-image.html` draws the link-preview image `og-image.png` with the
+same renderer.
 
 ## Run it locally
 

@@ -83,6 +83,41 @@ export function cellCoverage(cell, radii, n = 240) {
 }
 
 /**
+ * Coverage for layers that are NOT locked together, e.g. rotated to
+ * different angles. Their dots then land on each other at effectively random
+ * offsets, so the layers are treated as independent: the chance of a spot
+ * being under exactly the layers in mask m is the product of each layer's
+ * coverage (or 1 − coverage). Printers know these as the Demichel equations.
+ *
+ * @param {number[]} covers  each layer's own coverage (0–1)
+ * @param {number[]} selfOverlap  area where a layer's own dots overlap each other
+ * @returns same shape as cellCoverage, with approximate: true
+ */
+export function independentCoverage(covers, selfOverlap = []) {
+  const L = covers.length;
+  const regions = new Float64Array(1 << L);
+  const shows = new Array(L).fill(0);
+  let overlap = 0;
+  for (let m = 0; m < regions.length; m++) {
+    let p = 1, bits = 0;
+    for (let l = 0; l < L; l++) {
+      const on = m & (1 << l);
+      p *= on ? covers[l] : 1 - covers[l];
+      if (on) bits++;
+    }
+    regions[m] = p;
+    if (m) shows[31 - Math.clz32(m)] += p;
+    if (bits > 1) overlap += p;
+  }
+  // Add each layer's self-overlap where no other layer is involved.
+  covers.forEach((c, l) => {
+    const others = covers.reduce((q, d, k) => (k === l ? q : q * (1 - d)), 1);
+    overlap += (selfOverlap[l] || 0) * others;
+  });
+  return { regions, shows, covers: covers.slice(), gap: regions[0], overlap, approximate: true };
+}
+
+/**
  * The colour (sRGB 0–255) of every region from cellCoverage, as the canvas
  * draws it: background first, then each layer with the blend mode.
  * - "source-over": the top layer's colour (paint over)

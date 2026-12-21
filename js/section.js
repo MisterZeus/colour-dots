@@ -1,15 +1,18 @@
 // A DotSection = state + canvas + controls + readout, built from config.
 //
 // State shape:
-//   { background, spacing, zoom, blur, lattice: "square", blend,
-//     layers: [{ name, colour, radius }, ...] }
+//   { background, spacing, zoom, blur, blend, preset,
+//     lattice: "square" | "hex", arrangement: "interleaved" | "overlaid",
+//     layers: [{ name, colour, radius, angle }, ...] }
 // Layers are drawn in order with the blend mode: "source-over" (later layers
 // paint over earlier ones), "lighter" (add light) or "multiply" (ink).
+// interleaved: colours take turns on one lattice. overlaid: each colour has
+// the whole lattice and can be rotated on its own (angle, in degrees).
 
 import * as ui from "./controls.js";
 import { drawField } from "./renderer.js";
-import { squareCell } from "./lattice.js";
-import { cellCoverage, regionColours, fieldAverage } from "./coverage.js";
+import { latticeCell, layerOnly } from "./lattice.js";
+import { cellCoverage, independentCoverage, regionColours, fieldAverage } from "./coverage.js";
 
 // Zoom slider runs on a log scale: position 0 → 100%, position 100 → ~2%.
 const ZOOM_DECADES = 1.7;
@@ -31,12 +34,20 @@ const SECTION_CONTROLS = {
     kind: "select", key: "blend", label: "Overlaps",
     options: [["source-over", "Paint over"], ["lighter", "Add light"], ["multiply", "Multiply ink"]],
   },
+  lattice: {
+    kind: "select", key: "lattice", label: "Grid",
+    options: [["square", "Square"], ["hex", "Hexagonal"]],
+  },
 };
 
 /** Controls that act on one layer, written "radius:0", "colour:1" in config. */
 const LAYER_CONTROLS = {
   radius: name => ({ kind: "range", key: "radius", label: name ? `${name} size` : "Dot size", min: 0, max: 17, step: 0.1 }),
   colour: name => ({ kind: "colour", key: "colour", label: name ? `${name} colour` : "Dot colour" }),
+  angle: name => ({
+    kind: "range", key: "angle", label: name ? `${name} angle` : "Angle",
+    min: 0, max: 90, step: 0.5, format: v => `${v.toFixed(1)}°`,
+  }),
 };
 
 const DEFAULT_STATE = {
@@ -45,7 +56,9 @@ const DEFAULT_STATE = {
   zoom: 1,
   blur: false,
   lattice: "square",
+  arrangement: "interleaved",
   blend: "source-over",
+  preset: "0",
   layers: [{ name: "", colour: "#e63946", radius: 7 }],
 };
 
@@ -57,6 +70,9 @@ export class DotSection {
   constructor(root, config) {
     this.root = root;
     this.state = structuredClone({ ...DEFAULT_STATE, ...config.state });
+    for (const l of this.state.layers) l.angle ??= 0;
+    this.presets = config.presets ?? [];
+    if (this.presets.length) this.applyPreset(false);
     this.initial = structuredClone(this.state);
     this.visible = false;
     this.dirty = true;
@@ -96,6 +112,12 @@ export class DotSection {
         const c = ui[d.kind](controlsEl, layer, d, onInput);
         this.controls.push(c);
         if (name === "radius") this.radiusControls.push([layer, c]);
+      } else if (name === "presets") {
+        const d = {
+          kind: "select", key: "preset", label: config.presetLabel ?? "Preset",
+          options: this.presets.map((p, i) => [String(i), p.label]),
+        };
+        this.controls.push(ui.select(controlsEl, this.state, d, onInput));
       } else {
         const d = SECTION_CONTROLS[name];
         this.controls.push(ui[d.kind](controlsEl, this.state, d, onInput));
@@ -132,16 +154,31 @@ export class DotSection {
   }
 
   onInput(key) {
-    if (key === "spacing") this.updateCell();
+    if (key === "spacing" || key === "lattice") this.updateCell();
+    else if (key === "preset") this.applyPreset(true);
     else this.schedule();
+  }
+
+  // A preset sets each layer's angle, e.g. printing's standard screen angles.
+  applyPreset(redraw) {
+    const p = this.presets[+this.state.preset];
+    if (!p) return;
+    p.angles.forEach((a, i) => (this.state.layers[i].angle = a));
+    if (redraw) {
+      for (const c of this.controls) c.sync();
+      this.schedule();
+    }
   }
 
   // Rebuild lattice geometry and clamp dot sizes to the largest useful radius
   // (the point where the dots cover everything).
   updateCell() {
     const s = this.state;
-    this.cell = squareCell(s.spacing, s.layers.length);
-    const maxR = s.layers.length === 1 ? s.spacing / Math.SQRT2 : s.spacing;
+    this.cell = latticeCell(s.lattice, s.spacing, s.layers.length, s.arrangement);
+    this.layerCells = s.layers.map((_, l) => layerOnly(this.cell, l));
+    const first = this.cell.dots.find(d => d[2] === 0);
+    this.anchor = [first[0], first[1]];
+    const maxR = this.cell.maxR;
     for (const [layer, c] of this.radiusControls) {
       c.setMax(maxR);
       if (layer.radius > maxR) layer.radius = maxR;
@@ -179,20 +216,33 @@ export class DotSection {
     });
   }
 
+  // Exact coverage when the layers are locked together (same angle), else
+  // treat them as independent (see independentCoverage).
+  coverage() {
+    const s = this.state;
+    const radii = s.layers.map(l => l.radius);
+    const a0 = s.layers[0].angle;
+    if (s.layers.every(l => l.angle === a0)) return cellCoverage(this.cell, radii);
+    const own = s.layers.map((_, l) =>
+      cellCoverage(this.layerCells[l], radii.map((r, k) => (k === l ? r : 0))));
+    return independentCoverage(own.map((c, l) => c.covers[l]), own.map(c => c.overlap));
+  }
+
   draw() {
     this.dirty = false;
     const s = this.state;
-    const cov = cellCoverage(this.cell, s.layers.map(l => l.radius));
+    const cov = this.coverage();
     const cols = regionColours(s.layers.map(l => l.colour), s.background, s.blend, cov.regions.length);
-    drawField(this.ctx, this.canvas.width, this.canvas.height, this.dpr || 1, this.cell, s,
-      fieldAverage(cov.regions, cols, false));
+    drawField(this.ctx, this.canvas.width, this.canvas.height, this.dpr || 1,
+      this.layerCells, this.anchor, s, fieldAverage(cov.regions, cols, false));
 
     // "Squint": blur by about one on-screen dot spacing so the dots melt.
     const blurPx = s.blur ? Math.max(1, s.spacing * s.zoom * 0.6) : 0;
     this.canvas.style.filter = blurPx ? `blur(${blurPx.toFixed(1)}px)` : "";
     this.wrap.style.background = s.background;
 
-    const pct = f => `${(f * 100).toFixed(1)}%`;
+    // Rotated layers: coverage per layer is exact, combinations are estimates.
+    const pct = f => `${cov.approximate ? "≈ " : ""}${(f * 100).toFixed(1)}%`;
     const painted = s.blend === "source-over";
     (painted ? cov.shows : cov.covers).forEach((f, i) => (this.covEls[i].textContent = pct(f)));
     this.verbEls.forEach(e => (e.textContent = painted ? "shows" : "covers"));

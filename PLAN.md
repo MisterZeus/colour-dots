@@ -6,7 +6,7 @@ section has a canvas of dots and a few sliders. Dragging a slider makes the
 dots grow or shrink, and the reader watches how the perceived colour of the
 whole field changes.
 
-> Status: milestones 1–4 built (one colour on white and on black, section framework, two colours, RGB light and CMYK ink).
+> Status: milestones 1–5 built (one colour on white and on black, section framework, two colours, RGB light and CMYK ink, hexagonal grids, moiré and screen angles).
 
 ---
 
@@ -67,12 +67,16 @@ Each section = heading, 1–3 short paragraphs, a canvas, controls.
    "Overlaps" menu can switch to paint over / multiply for comparison.
 5. **Four colours** — cyan, magenta, yellow, black on white in 2×2 blocks,
    overlaps multiply like ink. Black starts smaller, for depth.
-6. **Non-square grids** — switch between square, hexagonal (triangular
-   lattice) and rotated square; per-colour grid angle sliders to reveal moiré
-   and rosette patterns.
-7. **Overlap and alpha** — allow radii beyond the touching point; choose blend
-   mode (normal / multiply / screen / lighter) and per-colour alpha.
-8. **Playground** — every control unlocked at once, plus "share this setup"
+6. **Hexagonal grid** — one colour, with a Square / Hexagonal switch. Dots
+   touch at 90.7% coverage on hex vs 78.5% on square.
+7. **Moiré** — two identical dark grids overlaid; "Top grid angle" slider
+   (0–90°). Small angles give big moiré.
+8. **Screen angles and rosettes** — CMYK, each ink on its own full grid,
+   with presets: print standard (C 15°, M 75°, Y 0°, K 45°), all at 0°, and
+   all at 0° with magenta 2° off.
+9. **Overlap and alpha** — per-colour transparency (milestone 6). Radii
+   beyond touching and blend modes already exist.
+10. **Playground** — every control unlocked at once, plus "share this setup"
    via URL parameters.
 
 ---
@@ -108,7 +112,9 @@ Each section = heading, 1–3 short paragraphs, a canvas, controls.
   ],
 }
 // Milestone 4 added `blend`: "source-over" | "lighter" | "multiply".
-// Later milestones add per-layer alpha and per-layer lattice angle/offset.
+// Milestone 5 added `lattice` ("square" | "hex"), `arrangement`
+// ("interleaved" | "overlaid"), per-layer `angle` (degrees) and presets.
+// Milestone 6 adds per-layer alpha.
 ```
 Sections are just different starting states plus a list of which controls are
 visible. That keeps the 1→2→3→4 colour progression as configuration rather than
@@ -136,12 +142,18 @@ new code.
   every zoom level.
 
 ### Lattices
-- **Square:** points at `(i·s, j·s)`.
-- **Hexagonal:** rows offset by `s/2`, row height `s·√3/2`.
-- **Rotated:** apply rotation about the canvas centre, generate enough points
-  to cover the rotated bounding box.
-- **Interleaved sub-lattices** for multi-colour sections: same spacing, each
-  colour offset (e.g. 2 colours = checkerboard; 4 colours = 2×2 cell).
+- `latticeCell(type, s, colours, arrangement)` returns one rectangular
+  period `{ w, h, dots: [x, y, layer], maxR }`, built by enumerating
+  `o + i·a + j·b` inside the rectangle.
+- **Square:** period s × s; 2/3/4 colours interleave as checkerboard,
+  diagonal stripes, 2×2 blocks.
+- **Hexagonal:** rows offset by `s/2`, row height `s·√3/2`, period
+  s × s·√3; 3 colours interleave as `(i − j) mod 3` (no dot touches its own
+  colour), period 3s × s·√3.
+- **Overlaid:** every colour gets the whole lattice (for rotating layers
+  independently, as in printing).
+- **Rotation:** each layer is its own repeating pattern, rotated about the
+  canvas centre by the pattern transform (milestone 5).
 
 ### Coverage maths (`coverage.js`)
 - Square lattice, no overlap (`r ≤ s/2`): coverage = `πr² / s²`.
@@ -158,6 +170,11 @@ new code.
   colours. The swatch averages region colours in linear light; the canvas's
   sub-pixel fill averages them in sRGB. Canvas averages measured in Chrome
   match the maths in all three modes.
+- Rotated layers (milestone 5): layers at different angles aren't jointly
+  periodic, so each layer's coverage is computed exactly on its own, and the
+  combinations are estimated by treating layers as independent (the Demichel
+  equations printers use). The readout marks these with ≈. Canvas averages in
+  Chrome match the estimate.
 - Predicted optical mix: coverage-weighted average of the layer colours and the
   background, done in **linear light** (convert sRGB → linear, average,
   convert back). Show the naive sRGB average alongside as a teaching point.
@@ -179,7 +196,7 @@ new code.
 | 2 | **Section framework** ✅ | `DotSection` + config-driven controls; scroll page with 2+ sections. |
 | 3 | **Two colours** ✅ | Interleaved lattices, colour pickers, predicted-mix swatch. |
 | 4 | **Three and four colours** ✅ | RGB additive and CMY/CMYK subtractive presets with blend modes. |
-| 5 | **Non-square grids** | Hex and rotated lattices, per-layer angle, moiré demo. |
+| 5 | **Non-square grids** ✅ | Hex and rotated lattices, per-layer angle, moiré demo. |
 | 6 | **Overlap and alpha** | Radius beyond touching, alpha sliders, numeric coverage. |
 | 7 | **Playground + sharing** | All controls, URL-hash state. |
 | 8 | **Polish** | Hero animation, copy editing, mobile layout, performance pass. |

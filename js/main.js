@@ -1,4 +1,5 @@
 import { DotSection } from "./section.js";
+import { encode, decode } from "./share.js";
 
 // One entry per <section data-section="…"> in index.html. The prose lives in
 // the HTML; this config only says how each demo starts and which controls it
@@ -105,10 +106,79 @@ const SECTIONS = {
     },
     controls: ["alpha:0", "alpha:1", "radius:0", "radius:1", "spacing", "zoom", "blur", "colours", "blend"],
   },
+  "playground": {
+    label: "Playground: grid of coloured dots with every setting adjustable",
+    pool: [
+      { name: "Colour 1", colour: "#e63946", radius: 7 },
+      { name: "Colour 2", colour: "#1d4ed8", radius: 7 },
+      { name: "Colour 3", colour: "#ffd400", radius: 7 },
+      { name: "Colour 4", colour: "#1d1d1f", radius: 4 },
+    ],
+    state: { background: "#ffffff", spacing: 18, count: 3 },
+    shortLayerLabels: true,
+    share: true,
+    controls: st => [
+      "count", "lattice", "arrangement", "blend", "background", "spacing", "zoom", "blur",
+      ...(st.arrangement === "interleaved" ? ["gridAngle"] : []),
+      ...st.layers.flatMap((_, i) => [
+        `heading:${i}`, `colour:${i}`, `radius:${i}`, `alpha:${i}`,
+        ...(st.arrangement === "overlaid" ? [`angle:${i}`] : []),
+      ]),
+    ],
+  },
 };
 
+// --- sharing ------------------------------------------------------------------
+
+const PREFIX = "#playground?";
+const linkFor = section => location.href.split("#")[0] + PREFIX + encode(section.state);
+
+let playground;
+let hashTimer;
+
+function onPlaygroundChange(section) {
+  section.shareInput.value = linkFor(section);
+  // Keep the address bar in step (without adding history entries), so the
+  // page's own URL can be bookmarked or shared too.
+  clearTimeout(hashTimer);
+  hashTimer = setTimeout(() => history.replaceState(null, "", PREFIX + encode(section.state)), 250);
+}
+
+function openInPlayground(state) {
+  playground.loadState(state);
+  onPlaygroundChange(playground);
+  playground.root.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function loadFromHash() {
+  if (!location.hash.startsWith(PREFIX)) return false;
+  const partial = decode(location.hash.slice(PREFIX.length));
+  if (!partial) return false;
+  playground.loadState(partial);
+  playground.shareInput.value = linkFor(playground);
+  return true;
+}
+
+// --- build the page -----------------------------------------------------------
+
 for (const root of document.querySelectorAll("section[data-section]")) {
-  const config = SECTIONS[root.dataset.section];
-  if (config) new DotSection(root, config);
-  else console.warn(`No config for section "${root.dataset.section}"`);
+  const key = root.dataset.section;
+  const config = SECTIONS[key];
+  if (!config) {
+    console.warn(`No config for section "${key}"`);
+    continue;
+  }
+  if (key === "playground") {
+    playground = new DotSection(root, { ...config, onChange: onPlaygroundChange });
+  } else {
+    new DotSection(root, { ...config, openInPlayground: st => openInPlayground(st) });
+  }
+}
+
+if (playground) {
+  playground.shareInput.value = linkFor(playground);
+  if (loadFromHash()) playground.root.scrollIntoView({ block: "start" });
+  window.addEventListener("hashchange", () => {
+    if (loadFromHash()) playground.root.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 }

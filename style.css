@@ -49,22 +49,29 @@ main { max-width: 1100px; margin: 0 auto; padding: 0 1.25rem 6rem; }
 
 .stage { display: flex; flex-direction: column; gap: 1rem; }
 
+/* The wrap clips the blurred canvas and is painted the section's background
+   colour, so blurred edges fade into the right colour. */
+.canvas-wrap {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: #fff;
+}
 canvas {
   width: 100%;
   aspect-ratio: 4 / 3;
   display: block;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: #fff;
   touch-action: pan-y;
+  transition: filter 0.25s ease;
 }
 
 .controls { display: grid; gap: 0.9rem; }
 
-.control { display: grid; grid-template-columns: 7rem 1fr 4rem; align-items: center; gap: 0.75rem; }
+.control { display: grid; grid-template-columns: 6.5rem 1fr 3.5rem; align-items: center; gap: 0.75rem; }
 .control label { font-size: 0.9rem; }
 .control output { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); font-size: 0.9rem; }
 .control input[type="range"] { width: 100%; accent-color: var(--accent); }
+.control input[type="checkbox"] { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); justify-self: start; }
 .control input[type="color"] {
   width: 3rem; height: 2rem; padding: 0; border: 1px solid var(--line);
   border-radius: 6px; background: none; cursor: pointer;
@@ -77,11 +84,19 @@ canvas {
   padding: 0.9rem 1rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  flex-wrap: wrap;
 }
 .swatch-wrap { display: grid; justify-items: center; gap: 0.3rem; font-size: 0.75rem; color: var(--muted); }
 .swatch { width: 4rem; height: 4rem; border-radius: 50%; border: 1px solid var(--line); }
 .readout dl { display: grid; grid-template-columns: auto auto; gap: 0.2rem 1rem; margin: 0; }
-.readout dt { color: var(--muted); font-size: 0.9rem; }
+.readout dt { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.swatch-wrap span { white-space: nowrap; }
 .readout dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.readout .reset {
+  margin-left: auto; font: inherit; font-size: 0.85rem; color: var(--fg);
+  background: none; border: 1px solid var(--line); border-radius: 999px;
+  padding: 0.35rem 0.9rem; cursor: pointer;
+}
+.hint { color: var(--muted); font-size: 0.95rem; }
 
 .next { border-top: 1px solid var(--line); padding-top: 3rem; color: var(--muted); }

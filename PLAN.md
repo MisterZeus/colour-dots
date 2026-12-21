@@ -6,7 +6,7 @@ section has a canvas of dots and a few sliders. Dragging a slider makes the
 dots grow or shrink, and the reader watches how the perceived colour of the
 whole field changes.
 
-> Status: milestone 1 prototype built (one colour, square lattice).
+> Status: milestones 1 and 2 built (one colour on white and on black, section framework).
 
 ---
 
@@ -17,6 +17,8 @@ whole field changes.
 - **Build up gradually.** Start with one colour on a white background, then add
   colours one at a time (2, 3, 4), then vary the geometry (non-square grids),
   then allow overlap and transparency.
+- **Layout:** simple stacked sections (text, canvas, controls), not
+  scroll-driven "scrollytelling". Decided for milestone 2.
 - **Zero build step.** Plain HTML, CSS and JavaScript. Runs from any static
   file server and deploys to GitHub Pages without tooling.
 - **Fast and smooth.** Slider drags redraw at 60 fps on a phone.
@@ -77,8 +79,7 @@ Each section = heading, 1–3 short paragraphs, a canvas, controls.
 - `index.html` — page content and section markup.
 - `style.css` — layout, typography, light/dark aware.
 - `js/` — ES modules, loaded with `<script type="module">`:
-  - `lattice.js` — generates dot centres for a lattice type, spacing, angle and
-    offset, clipped to a canvas rectangle.
+  - `lattice.js` — one period of each lattice type (tile size + dot centres).
   - `renderer.js` — draws a list of dot layers onto a canvas (handles DPR
     scaling, blend modes, alpha).
   - `coverage.js` — maths for area coverage and predicted mixed colour.
@@ -110,16 +111,18 @@ new code.
 ### Rendering
 - Canvas 2D to start. Each redraw: clear to background, then for each layer set
   `globalCompositeOperation` and `globalAlpha`, and fill circles.
-- Batch every dot in a layer into one `Path2D` and fill once per layer.
+- Batch every dot in a tile into one `Path2D` and fill once per layer.
 - Scale the backing store by `devicePixelRatio` for crisp dots.
 - Redraw only on input (`requestAnimationFrame`-throttled), not in a loop,
   except for the hero.
 - Only draw sections near the viewport (`IntersectionObserver`), so a long page
   stays cheap.
-- If dot counts get large (tiny radius, tiny spacing on a big screen), fall back
-  to drawing one tile to an offscreen canvas and using it as a repeating
-  `createPattern` fill — valid for any periodic lattice. WebGL is a later
-  option only if this is still too slow.
+- Implemented (milestone 2): draw one tile of N×N lattice periods at its
+  final on-screen size to an offscreen canvas and repeat it with
+  `createPattern`. Cost is bounded however many dots are on screen, and it
+  stays correct when the zoom slider shrinks dots below a pixel (drawing a
+  large tile and scaling the pattern down averages wrongly). Valid for any
+  periodic lattice. WebGL only if this is ever too slow.
 
 ### Lattices
 - **Square:** points at `(i·s, j·s)`.
@@ -154,7 +157,7 @@ new code.
 |---|---|---|
 | 0 | **Repo scaffold** | README, PLAN, licence, empty `index.html` deployed to GitHub Pages. |
 | 1 | **One colour** ✅ | Square lattice, radius + spacing sliders, coverage readout, DPR-correct canvas. |
-| 2 | **Section framework** | `DotSection` + config-driven controls; scroll page with 2+ sections. |
+| 2 | **Section framework** ✅ | `DotSection` + config-driven controls; scroll page with 2+ sections. |
 | 3 | **Two colours** | Interleaved lattices, colour pickers, predicted-mix swatch. |
 | 4 | **Three and four colours** | RGB additive and CMY/CMYK subtractive presets with blend modes. |
 | 5 | **Non-square grids** | Hex and rotated lattices, per-layer angle, moiré demo. |
@@ -166,8 +169,12 @@ new code.
 
 ## 7. Open questions
 
-- Should the "step back" view be a blur filter, a down-sampled render, or a
-  side-by-side flat swatch? (Possibly all three as options.)
+- ~~"Step back" view~~ — decided: keep the swatch, plus a "Squint" blur
+  toggle and a log-scale "Step back" zoom slider (milestone 2).
+- The zoomed-out canvas averages colours in sRGB (what the browser does), so
+  it ends up darker than the linear-light swatch (e.g. 26.7% red on white:
+  canvas ≈ rgb(248,202,206), swatch ≈ rgb(249,224,224)). Worth a section of
+  its own: show both swatches and explain gamma.
 - Linear-light vs sRGB averaging: which should be the default predicted swatch?
 - Do we want a "zoom" slider (scale the whole lattice) separate from spacing?
 - Licence: MIT for code? Something else for the written explanations?

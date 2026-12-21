@@ -1,26 +1,14 @@
-// Dot-centre generation for lattices.
-// Milestone 1: square lattice only. Points are centred on the canvas so the
-// grid stays symmetric as spacing changes.
+// Lattice geometry.
+//
+// Every lattice we draw is periodic, so the renderer draws one rectangular
+// tile (a block of whole periods) and repeats it with a canvas pattern. This
+// keeps drawing cost bounded no matter how many dots are on screen.
 
 /**
- * @param {number} width   canvas width in CSS px
- * @param {number} height  canvas height in CSS px
- * @param {number} spacing distance between neighbouring dot centres (CSS px)
- * @param {number} margin  extra distance beyond the edges to cover (e.g. radius)
- * @returns {Float32Array} flat [x0, y0, x1, y1, ...]
+ * Square lattice with spacing s.
+ * @returns {{ w: number, h: number, dots: [number, number][] }}
+ *   Period size and the dot centres within one period.
  */
-export function squareLattice(width, height, spacing, margin = 0) {
-  const cx = width / 2;
-  const cy = height / 2;
-  const nx = Math.ceil((width / 2 + margin) / spacing);
-  const ny = Math.ceil((height / 2 + margin) / spacing);
-  const pts = new Float32Array((2 * nx + 1) * (2 * ny + 1) * 2);
-  let k = 0;
-  for (let j = -ny; j <= ny; j++) {
-    for (let i = -nx; i <= nx; i++) {
-      pts[k++] = cx + i * spacing;
-      pts[k++] = cy + j * spacing;
-    }
-  }
-  return pts;
+export function squareCell(s) {
+  return { w: s, h: s, dots: [[s / 2, s / 2]] };
 }

@@ -16,6 +16,7 @@
 import * as ui from "./controls.js";
 import { drawField } from "./renderer.js";
 import { latticeCell, layerOnly } from "./lattice.js";
+import { wave, ANGLE_PERIOD, SPACING_PERIOD, RADIUS_PERIODS, ALPHA_PERIOD } from "./drift.js";
 import { cellCoverage, independentCoverage, regionColours, fieldAverage, lightness } from "./coverage.js";
 
 // Zoom slider runs on a log scale: position 0 → 100%, position 100 → ~2%.
@@ -140,6 +141,7 @@ export class DotSection {
     stage.className = "stage";
     stage.innerHTML = `
       <div class="canvas-wrap"><canvas role="img"></canvas></div>
+      <div class="canvas-actions"><button type="button" class="animate">Animate!</button></div>
       <div class="controls"></div>
       <div class="readout">
         <div class="swatch-wrap">
@@ -160,8 +162,13 @@ export class DotSection {
     this.buildSquintFilter(stage);
     this.controlsEl = stage.querySelector(".controls");
 
+    this.animateButton = stage.querySelector(".animate");
+    this.animateButton.addEventListener("click", () =>
+      (this.animating ? this.stopAnimation() : this.startAnimation()));
+
     const actions = stage.querySelector(".actions");
     actions.querySelector(".reset").addEventListener("click", () => {
+      this.stopAnimation();
       this.reset();
       this.changed();
     });
@@ -292,6 +299,8 @@ export class DotSection {
   // --- reacting to input ------------------------------------------------------
 
   onInput(key) {
+    // Moving a control by hand takes over from the animation.
+    this.stopAnimation();
     const s = this.state;
     if (key === "count") {
       s.layers = this.pool.slice(0, +s.count);
@@ -365,6 +374,7 @@ export class DotSection {
    * colours 3 and 4 as they were.
    */
   loadState(src) {
+    this.stopAnimation();
     const s = this.state;
     for (const k of SCALARS) if (src[k] !== undefined) s[k] = src[k];
     const incoming = src.layers ?? [];
@@ -384,6 +394,73 @@ export class DotSection {
 
   reset() {
     this.loadState(structuredClone(this.initial));
+  }
+
+  // --- Animate! -----------------------------------------------------------------
+  //
+  // Drifts this section's own sliders slowly round the values they had when
+  // the button was pressed: dot sizes, grid spacing, grid or layer angles and
+  // opacities, whichever the section shows. Other settings stay put. Movement
+  // eases in over the first couple of seconds, so nothing jumps; touching a
+  // control, Reset or loading a link stops it where it is.
+
+  startAnimation() {
+    const s = this.state;
+    this.animKeys = new Set(this.controlSpecs());
+    this.animBase = { spacing: s.spacing, gridAngle: s.gridAngle, layers: s.layers.map(l => ({ ...l })) };
+    this.animating = true;
+    this.animStart = performance.now();
+    this.animLast = -Infinity;
+    this.animateButton.textContent = "Stop";
+    this.animFrame = requestAnimationFrame(now => this.animate(now));
+  }
+
+  stopAnimation() {
+    if (!this.animating) return;
+    this.animating = false;
+    cancelAnimationFrame(this.animFrame);
+    this.animateButton.textContent = "Animate!";
+    this.changed();  // e.g. the playground's link catches up
+  }
+
+  animate(now) {
+    if (!this.animating) return;
+    this.animFrame = requestAnimationFrame(n => this.animate(n));
+    // 30 fps is plenty for slow drift; skip the work while off screen.
+    if (!this.visible || now - this.animLast < 1000 / 30 - 2) return;
+    this.animLast = now;
+    const t = (now - this.animStart) / 1000;
+    const u = Math.min(1, t / 2.5);
+    const ease = u * u * (3 - 2 * u);
+    const s = this.state, b = this.animBase, k = this.animKeys;
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+    let spacingScale = 1;
+    if (k.has("spacing")) {
+      s.spacing = clamp(b.spacing * (1 + 0.11 * ease * wave(t, SPACING_PERIOD)), 6, 60);
+      spacingScale = s.spacing / b.spacing;
+    }
+    if (k.has("gridAngle")) {
+      s.gridAngle = clamp(b.gridAngle + 12 * ease * wave(t, ANGLE_PERIOD), 0, 90);
+      this.setAllAngles(s.gridAngle);
+    }
+    // Largest useful size, for the spacing this frame will have.
+    const maxR = this.cell.maxR * spacingScale;
+    s.layers.forEach((l, i) => {
+      const bl = b.layers[i];
+      if (!bl) return;
+      if (k.has(`radius:${i}`)) {
+        // Sizes follow the spacing too, so the gaps keep their proportions.
+        const p = RADIUS_PERIODS[i % RADIUS_PERIODS.length];
+        l.radius = clamp(bl.radius * spacingScale * (1 + 0.35 * ease * wave(t, p, i * 2.1)), 0, maxR);
+      }
+      if (k.has(`angle:${i}`)) l.angle = clamp(bl.angle + 5 * ease * wave(t, ANGLE_PERIOD / 2, i * 1.3), 0, 90);
+      if (k.has(`alpha:${i}`)) l.alpha = clamp(bl.alpha + 0.25 * ease * wave(t, ALPHA_PERIOD, i * 1.7), 0, 1);
+    });
+
+    for (const c of this.controls) c.sync();
+    if (k.has("spacing")) this.updateCell();  // also clamps sizes and redraws
+    else this.schedule();
   }
 
   // --- drawing ------------------------------------------------------------------

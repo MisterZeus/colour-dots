@@ -148,7 +148,17 @@ new code.
   periods that don't line up, at 30 fps, only while the header is on screen.
   Drawn "like the browser": the dots are tens of device pixels across, so
   the real-light supersampling would cost a lot per frame for no visible
-  change. `prefers-reduced-motion` gets one still frame.
+  change. `prefers-reduced-motion` gets one still frame. Periods live in
+  `js/drift.js` (sped up by about 30% after launch: angle 69 s, spacing
+  36 s, sizes 18–33 s).
+- Animate! (milestone 8): a button under every section's canvas drifts that
+  section's own sliders (sizes ±35%, spacing ±11%, grid angle ±12°, layer
+  angles ±5°, opacity ±0.25, whichever the section shows) round the values
+  they had when pressed, on the same waves as the hero, easing in over 2.5 s.
+  Sizes scale with spacing. The sliders and readout move with it, so the
+  swatch stays the ground truth. Moving any control, Reset or loading a link
+  stops it; drawing pauses while the canvas is off screen. Explicitly asked
+  for, so it runs even with `prefers-reduced-motion`.
 - Sub-pixel accuracy (milestone 3): browser antialiasing of circles under
   ~1 device px drifts too light, so as the nearest-dot spacing drops from 6
   to 3 device px the renderer fades into a solid fill of the exact sRGB
@@ -220,7 +230,7 @@ new code.
 | 5 | **Non-square grids** ✅ | Hex and rotated lattices, per-layer angle, moiré demo. |
 | 6 | **Overlap and alpha** ✅ | Radius beyond touching, alpha sliders, numeric coverage. |
 | 7 | **Playground + sharing** ✅ | All controls, URL-hash state. |
-| 8 | **Polish** | Hero animation ✅, copy editing, mobile layout, performance pass. |
+| 8 | **Polish** | Hero animation ✅, Animate! buttons ✅, copy editing, mobile layout, performance pass. |
 
 ---
 

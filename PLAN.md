@@ -6,7 +6,7 @@ section has a canvas of dots and a few sliders. Dragging a slider makes the
 dots grow or shrink, and the reader watches how the perceived colour of the
 whole field changes.
 
-> Status: milestones 1–5 built (one colour on white and on black, section framework, two colours, RGB light and CMYK ink, hexagonal grids, moiré and screen angles).
+> Status: milestones 1–6 built (one colour on white and on black, section framework, two colours, RGB light and CMYK ink, hexagonal grids, moiré and screen angles, see-through dots).
 
 ---
 
@@ -74,8 +74,9 @@ Each section = heading, 1–3 short paragraphs, a canvas, controls.
 8. **Screen angles and rosettes** — CMYK, each ink on its own full grid,
    with presets: print standard (C 15°, M 75°, Y 0°, K 45°), all at 0°, and
    all at 0° with magenta 2° off.
-9. **Overlap and alpha** — per-colour transparency (milestone 6). Radii
-   beyond touching and blend modes already exist.
+9. **See-through dots** — red and blue on a checkerboard, overlapping, with
+   an opacity slider per colour (blue starts at 50%) and the Overlaps menu.
+   Opacity as a second way to make a tint, alongside dot size.
 10. **Playground** — every control unlocked at once, plus "share this setup"
    via URL parameters.
 
@@ -114,7 +115,7 @@ Each section = heading, 1–3 short paragraphs, a canvas, controls.
 // Milestone 4 added `blend`: "source-over" | "lighter" | "multiply".
 // Milestone 5 added `lattice` ("square" | "hex"), `arrangement`
 // ("interleaved" | "overlaid"), per-layer `angle` (degrees) and presets.
-// Milestone 6 adds per-layer alpha.
+// Milestone 6 added per-layer `alpha` (opacity, 0–1).
 ```
 Sections are just different starting states plus a list of which controls are
 visible. That keeps the 1→2→3→4 colour progression as configuration rather than
@@ -170,6 +171,12 @@ new code.
   colours. The swatch averages region colours in linear light; the canvas's
   sub-pixel fill averages them in sRGB. Canvas averages measured in Chrome
   match the maths in all three modes.
+- Opacity (milestone 6): each layer is composited at its own opacity a, as a
+  whole (a colour's own overlapping dots don't double up). Paint over and
+  multiply mix the blended colour back with what's below by a; add light
+  adds a × the colour. This is the canvas's own compositing on sRGB values,
+  so canvas averages match the maths exactly at every opacity and blend
+  mode.
 - Rotated layers (milestone 5): layers at different angles aren't jointly
   periodic, so each layer's coverage is computed exactly on its own, and the
   combinations are estimated by treating layers as independent (the Demichel
@@ -197,7 +204,7 @@ new code.
 | 3 | **Two colours** ✅ | Interleaved lattices, colour pickers, predicted-mix swatch. |
 | 4 | **Three and four colours** ✅ | RGB additive and CMY/CMYK subtractive presets with blend modes. |
 | 5 | **Non-square grids** ✅ | Hex and rotated lattices, per-layer angle, moiré demo. |
-| 6 | **Overlap and alpha** | Radius beyond touching, alpha sliders, numeric coverage. |
+| 6 | **Overlap and alpha** ✅ | Radius beyond touching, alpha sliders, numeric coverage. |
 | 7 | **Playground + sharing** | All controls, URL-hash state. |
 | 8 | **Polish** | Hero animation, copy editing, mobile layout, performance pass. |
 

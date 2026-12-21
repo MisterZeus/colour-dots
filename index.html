@@ -14,7 +14,7 @@
   </header>
 
   <main>
-    <section class="demo" id="s1-one-colour">
+    <section class="demo" data-section="one-colour">
       <div class="text">
         <h2>1. One colour</h2>
         <p>
@@ -27,21 +27,28 @@
           This is <strong>halftoning</strong>: printers make lighter and darker
           shades of one ink just by changing the dot size.
         </p>
+        <p class="hint">
+          Try <em>Step back</em> to shrink the grid until the dots disappear, or
+          <em>Squint</em> to blur them. Either way the canvas melts towards the
+          swatch. (It won't match exactly: the swatch mixes colours the way
+          light really adds up, while the browser takes a simpler shortcut. More
+          on that later.)
+        </p>
       </div>
+    </section>
 
-      <div class="stage">
-        <canvas aria-label="Square grid of coloured dots"></canvas>
-        <div class="controls"></div>
-        <div class="readout">
-          <div class="swatch-wrap">
-            <div class="swatch" title="Predicted colour seen from a distance"></div>
-            <span>seen from afar</span>
-          </div>
-          <dl>
-            <dt>Area covered</dt><dd class="coverage">–</dd>
-            <dt>Dots touching?</dt><dd class="touching">–</dd>
-          </dl>
-        </div>
+    <section class="demo" data-section="on-black">
+      <div class="text">
+        <h2>2. The same dots on black</h2>
+        <p>
+          Same colour, same grid, but now the gaps between the dots are black.
+          Growing the dots still strengthens the colour, but small dots now give
+          a dark <strong>shade</strong> of it instead of a pale <strong>tint</strong>.
+        </p>
+        <p>
+          A screen works this way: every pixel starts black and adds light.
+          Keep this in mind for the red, green and blue section later on.
+        </p>
       </div>
     </section>
 

@@ -115,6 +115,7 @@ function fade(ctx, W, H, solid, colour) {
 // --- real-light tiles ----------------------------------------------------------
 
 const MAX_SUPER_PX = 1024;  // cap on the supersampled tile's side
+const SUPER_SPAN = 96;      // target supersampling × nearest-dot spacing (device px)
 
 // sRGB byte → linear light, and linear (quantised to 1/4095) → sRGB byte.
 const TO_LIN = new Float32Array(256).map((_, i) => {
@@ -130,15 +131,21 @@ const TO_SRGB = new Uint8ClampedArray(4096).map((_, i) => {
  * One opaque tile of every layer (background, blend mode and opacity
  * included), drawn f× too big and then shrunk by averaging each f×f block
  * in linear light. Fading towards the average colour (for tiny dots) is
- * also done in linear light. Returns null when the dots are big enough on
- * screen that edge errors don't matter (f would be 1).
+ * also done in linear light. f shrinks as dots grow (see SUPER_SPAN).
+ * Returns null when the dots are big enough on screen that edge errors
+ * don't matter (f would be 1).
  */
 function linearTile(cell, st, z, solid, averageColour) {
   const pw = cell.w * z, ph = cell.h * z;
   const Nx = Math.min(MAX_PERIODS, Math.max(1, Math.ceil(MIN_TILE_PX / pw)));
   const Ny = Math.min(MAX_PERIODS, Math.max(1, Math.ceil(MIN_TILE_PX / ph)));
   const Tw = Math.max(1, Math.round(Nx * pw)), Th = Math.max(1, Math.round(Ny * ph));
-  const f = Math.min(8, Math.floor(MAX_SUPER_PX / Math.max(Tw, Th)));
+  // Edge pixels are a share of the picture that falls as dots grow (about
+  // 1 / spacing), so big dots need less supersampling: keep f × spacing near
+  // SUPER_SPAN device px. At 100% on a phone (spacing ≳ 48 device px) that
+  // means none at all, and the cheaper browser compositing is used.
+  const f = Math.min(8, Math.ceil(SUPER_SPAN / (st.spacing * z)),
+    Math.floor(MAX_SUPER_PX / Math.max(Tw, Th)));
   if (f < 2) return null;
 
   const big = getTile("super", Tw * f, Th * f);

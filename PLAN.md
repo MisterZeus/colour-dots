@@ -6,7 +6,7 @@ section has a canvas of dots and a few sliders. Dragging a slider makes the
 dots grow or shrink, and the reader watches how the perceived colour of the
 whole field changes.
 
-> Status: milestones 1–7 built (one colour on white and on black, section framework, two colours, RGB light and CMYK ink, hexagonal grids, moiré and screen angles, see-through dots, playground with shareable links). Next: milestone 8, polish.
+> Status: milestones 1–8 built (one colour on white and on black, section framework, two colours, RGB light and CMYK ink, hexagonal grids, moiré and screen angles, see-through dots, playground with shareable links, and polish: animated header, Animate! buttons, phone layout, performance, copy). Open: a licence (§8).
 
 ---
 
@@ -40,7 +40,7 @@ whole field changes.
 | **Optical (partitive) mixing** | Two colours of dots side by side, not overlapping. From a distance the eye averages them, e.g. red + green dots read as a muddy yellow. Like pointillism and LCD sub-pixels. |
 | **Additive mixing** | Coloured dots on black. Red, green and blue light add up toward white. |
 | **Subtractive mixing** | Cyan, magenta, yellow (and black) dots on white with multiply blending where they overlap, like printing inks. |
-| **Dot gain / overlap** | When dots grow past the point where they touch, coverage stops being linear in radius. Show the coverage curve. |
+| **Overlap** | When dots grow past the point where they touch, coverage stops being linear in radius. The readout shows coverage and how much of the area is overlap. |
 | **Grid geometry** | Square vs hexagonal vs rotated grids; moiré patterns when two grids at different angles are combined (classic CMYK screen angles). |
 | **Alpha / transparency** | Semi-transparent dots: overlap regions blend, giving extra mixed colours. |
 
@@ -160,6 +160,20 @@ new code.
   swatch stays the ground truth. Moving any control, Reset or loading a link
   stops it; drawing pauses while the canvas is off screen. Explicitly asked
   for, so it runs even with `prefers-reduced-motion`.
+- Performance pass (milestone 8). Measured in Chrome at a phone's size
+  (390 px, 3× pixels) with the CPU slowed 4×. The real-light tile was the
+  hot spot: 10–33 ms per redraw, because it always supersampled 8×, even
+  for dots tens of pixels across. Edge pixels are a share of the picture of
+  about 1 / spacing, so the supersampling factor now keeps
+  f × spacing ≈ 96 device px (`SUPER_SPAN`): 2× for big dots, up to 8× as
+  they shrink. Tile cost fell to 0.3–5 ms at 100% and 7–16 ms when
+  stepped back, and the canvas still matches the swatch to within about
+  2 levels of 255 (whole-period average, every section and zoom, 1× and
+  3× pixels), as before. Filling the canvas is the rest of the cost and
+  goes to the graphics card on real devices.
+- Phone layout (milestone 8): menus and colour rows span the slider's value
+  column, so menu labels aren't cut short at 320 px; readout values don't
+  wrap.
 - Sub-pixel accuracy (milestone 3): browser antialiasing of circles under
   ~1 device px drifts too light, so as the nearest-dot spacing drops from 6
   to 3 device px the renderer fades into a solid fill of the exact sRGB
@@ -231,7 +245,7 @@ new code.
 | 5 | **Non-square grids** ✅ | Hex and rotated lattices, per-layer angle, moiré demo. |
 | 6 | **Overlap and alpha** ✅ | Radius beyond touching, alpha sliders, numeric coverage. |
 | 7 | **Playground + sharing** ✅ | All controls, URL-hash state. |
-| 8 | **Polish** | Hero animation ✅, Animate! buttons ✅, copy editing, mobile layout, performance pass. |
+| 8 | **Polish** ✅ | Hero animation, Animate! buttons, copy editing, mobile layout, performance pass. |
 
 ---
 
@@ -272,7 +286,8 @@ Measured in Chrome, scored with CIEDE2000 (ΔE; about 1–2 is just visible).
   The "Mix colours" toggle now teaches gamma in place.
 - ~~Linear-light vs sRGB averaging~~ — linear light is the default; sRGB is
   the "like the browser" option.
-- Do we want a "zoom" slider (scale the whole lattice) separate from spacing?
+- ~~A "zoom" slider separate from spacing?~~ — yes: "Step back" scales the
+  whole picture, "Grid spacing" changes the lattice (milestone 2).
 - Licence: MIT for code? Something else for the written explanations?
 - ~~Hosting name~~ — served at https://greeky.org/colour-dots/ (GitHub
   Pages, custom domain).

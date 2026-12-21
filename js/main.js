@@ -1,6 +1,7 @@
 import { DotSection } from "./section.js";
 import { encode, decode } from "./share.js";
 import { initAbbrTips } from "./abbr-tips.js";
+import { initHero } from "./hero.js";
 
 // One entry per <section data-section="…"> in index.html. The prose lives in
 // the HTML; this config only says how each demo starts and which controls it
@@ -165,6 +166,8 @@ function loadFromHash() {
 }
 
 // --- build the page -----------------------------------------------------------
+
+initHero(document.querySelector(".hero"));
 
 for (const root of document.querySelectorAll("section[data-section]")) {
   const key = root.dataset.section;

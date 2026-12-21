@@ -132,9 +132,74 @@
       </div>
     </section>
 
+    <section class="demo" data-section="hex-grid">
+      <div class="text">
+        <h2>6. A hexagonal grid</h2>
+        <p>
+          Shift every other row along by half a step and each dot gets six
+          neighbours instead of four, like a honeycomb. Dots pack tighter this
+          way.
+        </p>
+        <p>
+          On a square grid, dots touch when they cover <strong>78.5%</strong>
+          of the area; on a hexagonal grid, not until <strong>90.7%</strong>.
+          So the hexagonal grid can reach stronger colours before dots start
+          to overlap, and its gaps are smaller and more even.
+        </p>
+        <p class="hint">
+          Grow the dots until <em>Dots overlapping?</em> just turns to "yes",
+          note the coverage, then switch <em>Grid</em> to Square and compare.
+        </p>
+      </div>
+    </section>
+
+    <section class="demo" data-section="moire">
+      <div class="text">
+        <h2>7. Moiré</h2>
+        <p>
+          Two identical grids of dots, one on top of the other. Line them up
+          exactly and you see a single grid. Turn the top one by just a few
+          degrees and large, ghostly patterns appear that are much bigger than
+          any dot: <strong>moiré</strong>.
+        </p>
+        <p>
+          Where the two grids line up, dots sit on dots and lots of white
+          shows; where they're out of step, dots fill each other's gaps and the
+          area looks darker. The smaller the angle, the bigger the pattern.
+        </p>
+        <p class="hint">
+          Drag <em>Top grid angle</em> slowly from 0°. Around 30° to 45° the
+          pattern shrinks until it's almost a fine, even texture.
+        </p>
+      </div>
+    </section>
+
+    <section class="demo" data-section="rosettes">
+      <div class="text">
+        <h2>8. Screen angles and rosettes</h2>
+        <p>
+          A printer lays down cyan, magenta, yellow and black as four separate
+          grids. If they were all at the same angle, the tiniest misalignment
+          between printing plates would cause a moiré like the one above, in
+          colour.
+        </p>
+        <p>
+          So each ink's grid is turned to its own angle, traditionally 15°, 75°,
+          0° and 45°, spread as far apart as possible. The moiré that's left is
+          a tight, regular pattern of little circles called
+          <strong>rosettes</strong>, too small to notice from reading distance.
+        </p>
+        <p class="hint">
+          Switch <em>Screen angles</em> to "All at 0°" (perfect alignment:
+          inks sit on top of each other), then to "magenta 2° off" to see what a
+          slightly misaligned plate does.
+        </p>
+      </div>
+    </section>
+
     <section class="next">
       <h2>Coming next</h2>
-      <p>Hexagonal and rotated grids (and the moiré patterns they make), then transparency.</p>
+      <p>Transparency: dots you can see through, and what overlapping them does to colour.</p>
     </section>
   </main>
 

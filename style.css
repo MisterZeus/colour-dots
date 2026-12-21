@@ -100,3 +100,7 @@ canvas {
 .hint { color: var(--muted); font-size: 0.95rem; }
 
 .next { border-top: 1px solid var(--line); padding-top: 3rem; color: var(--muted); }
+.readout .chip {
+  display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%;
+  margin-right: 0.4rem; vertical-align: -0.05rem; border: 1px solid var(--line);
+}

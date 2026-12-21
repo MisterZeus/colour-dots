@@ -1,35 +1,45 @@
 // A DotSection = state + canvas + controls + readout, built from config.
+//
+// State shape:
+//   { background, spacing, zoom, blur, lattice: "square",
+//     layers: [{ name, colour, radius }, ...] }
+// Layers are drawn in order: later layers sit on top where dots overlap.
 
 import * as ui from "./controls.js";
 import { drawField } from "./renderer.js";
-import { squareCoverage, opticalMix } from "./coverage.js";
+import { squareCell } from "./lattice.js";
+import { cellCoverage, opticalMixMany, srgbMixMany } from "./coverage.js";
 
 // Zoom slider runs on a log scale: position 0 → 100%, position 100 → ~2%.
 const ZOOM_DECADES = 1.7;
 const zoomToSlider = z => (-Math.log10(z) / ZOOM_DECADES) * 100;
 const sliderToZoom = v => 10 ** (-(v / 100) * ZOOM_DECADES);
 
-/** Every control a section can show. A section's config picks a subset. */
-const CONTROL_DEFS = {
-  radius:  { kind: "range", key: "radius", label: "Dot size", min: 0, max: 17, step: 0.1 },
+/** Controls that act on the whole section. */
+const SECTION_CONTROLS = {
   spacing: { kind: "range", key: "spacing", label: "Grid spacing", min: 6, max: 60 },
-  zoom:    {
+  zoom: {
     kind: "range", key: "zoom", label: "Step back", min: 0, max: 100, step: 0.5,
     toSlider: zoomToSlider, fromSlider: sliderToZoom,
     format: z => `${Math.round(z * 100)}%`,
   },
-  colour:  { kind: "colour", key: "colour", label: "Dot colour" },
   background: { kind: "colour", key: "background", label: "Background" },
-  blur:    { kind: "toggle", key: "blur", label: "Squint (blur)" },
+  blur: { kind: "toggle", key: "blur", label: "Squint (blur)" },
+};
+
+/** Controls that act on one layer, written "radius:0", "colour:1" in config. */
+const LAYER_CONTROLS = {
+  radius: name => ({ kind: "range", key: "radius", label: name ? `${name} size` : "Dot size", min: 0, max: 17, step: 0.1 }),
+  colour: name => ({ kind: "colour", key: "colour", label: name ? `${name} colour` : "Dot colour" }),
 };
 
 const DEFAULT_STATE = {
-  colour: "#e63946",
   background: "#ffffff",
   spacing: 24,
-  radius: 7,
   zoom: 1,
   blur: false,
+  lattice: "square",
+  layers: [{ name: "", colour: "#e63946", radius: 7 }],
 };
 
 export class DotSection {
@@ -39,8 +49,8 @@ export class DotSection {
    */
   constructor(root, config) {
     this.root = root;
-    this.state = { ...DEFAULT_STATE, ...config.state };
-    this.initial = { ...this.state };
+    this.state = structuredClone({ ...DEFAULT_STATE, ...config.state });
+    this.initial = structuredClone(this.state);
     this.visible = false;
     this.dirty = true;
 
@@ -54,10 +64,7 @@ export class DotSection {
           <div class="swatch" title="Predicted colour seen from a distance"></div>
           <span>seen from afar</span>
         </div>
-        <dl>
-          <dt>Area covered</dt><dd data-out="coverage"></dd>
-          <dt>Dots touching?</dt><dd data-out="touching"></dd>
-        </dl>
+        <dl></dl>
         <button type="button" class="reset">Reset</button>
       </div>`;
     root.append(stage);
@@ -67,19 +74,30 @@ export class DotSection {
     this.canvas.setAttribute("aria-label", config.label ?? "Grid of coloured dots");
     this.ctx = this.canvas.getContext("2d");
     this.swatch = stage.querySelector(".swatch");
-    this.out = Object.fromEntries([...stage.querySelectorAll("[data-out]")].map(e => [e.dataset.out, e]));
+    this.buildReadout(stage.querySelector("dl"));
 
+    // Controls bind to an object (the section state or one layer) and a key.
     const controlsEl = stage.querySelector(".controls");
     const onInput = key => this.onInput(key);
-    this.controls = {};
-    for (const name of config.controls) {
-      const d = CONTROL_DEFS[name];
-      this.controls[name] = ui[d.kind](controlsEl, this.state, d, onInput);
+    this.controls = [];
+    this.radiusControls = [];
+    for (const spec of config.controls) {
+      const [name, idx] = spec.split(":");
+      if (idx !== undefined) {
+        const layer = this.state.layers[+idx];
+        const d = LAYER_CONTROLS[name](layer.name);
+        const c = ui[d.kind](controlsEl, layer, d, onInput);
+        this.controls.push(c);
+        if (name === "radius") this.radiusControls.push([layer, c]);
+      } else {
+        const d = SECTION_CONTROLS[name];
+        this.controls.push(ui[d.kind](controlsEl, this.state, d, onInput));
+      }
     }
 
     stage.querySelector(".reset").addEventListener("click", () => this.reset());
 
-    this.clampRadius();
+    this.updateCell();
     new ResizeObserver(() => this.resize()).observe(this.canvas);
     new IntersectionObserver(([e]) => {
       this.visible = e.isIntersecting;
@@ -87,24 +105,47 @@ export class DotSection {
     }, { rootMargin: "200px" }).observe(this.canvas);
   }
 
-  onInput(key) {
-    if (key === "spacing") this.clampRadius();
-    this.schedule();
+  buildReadout(dl) {
+    const multi = this.state.layers.length > 1;
+    const rows = this.state.layers.map((l, i) => {
+      const label = multi ? `${l.name || `Colour ${i + 1}`} shows` : "Area covered";
+      return `<dt>${multi ? `<i class="chip" data-chip="${i}"></i>` : ""}${label}</dt><dd data-cov="${i}"></dd>`;
+    });
+    if (multi) rows.push(`<dt>Gaps show</dt><dd data-out="gap"></dd>`);
+    rows.push(`<dt>Dots overlapping?</dt><dd data-out="overlap"></dd>`);
+    dl.innerHTML = rows.join("");
+    this.covEls = [...dl.querySelectorAll("[data-cov]")];
+    this.chipEls = [...dl.querySelectorAll("[data-chip]")];
+    this.out = Object.fromEntries([...dl.querySelectorAll("[data-out]")].map(e => [e.dataset.out, e]));
   }
 
-  // Dots can grow until they cover everything: r = spacing / √2.
-  clampRadius() {
-    const maxR = this.state.spacing / Math.SQRT2;
-    this.controls.radius?.setMax(maxR);
-    if (this.state.radius > maxR) this.state.radius = maxR;
-    this.controls.radius?.sync();
+  onInput(key) {
+    if (key === "spacing") this.updateCell();
+    else this.schedule();
+  }
+
+  // Rebuild lattice geometry and clamp dot sizes to the largest useful radius
+  // (the point where the dots cover everything).
+  updateCell() {
+    const s = this.state;
+    this.cell = squareCell(s.spacing, s.layers.length);
+    const maxR = s.layers.length === 1 ? s.spacing / Math.SQRT2 : s.spacing;
+    for (const [layer, c] of this.radiusControls) {
+      c.setMax(maxR);
+      if (layer.radius > maxR) layer.radius = maxR;
+      c.sync();
+    }
+    this.schedule();
   }
 
   reset() {
-    Object.assign(this.state, this.initial);
-    this.clampRadius();
-    for (const c of Object.values(this.controls)) c.sync();
-    this.schedule();
+    const fresh = structuredClone(this.initial);
+    // Copy values into the existing objects: controls hold references to them.
+    fresh.layers.forEach((l, i) => Object.assign(this.state.layers[i], l));
+    delete fresh.layers;
+    Object.assign(this.state, fresh);
+    for (const c of this.controls) c.sync();
+    this.updateCell();
   }
 
   resize() {
@@ -113,7 +154,6 @@ export class DotSection {
     this.dpr = dpr;
     this.canvas.width = Math.max(1, Math.round(r.width * dpr));
     this.canvas.height = Math.max(1, Math.round(r.height * dpr));
-    this.dirty = true;
     this.schedule();
   }
 
@@ -130,17 +170,21 @@ export class DotSection {
   draw() {
     this.dirty = false;
     const s = this.state;
-    drawField(this.ctx, this.canvas.width, this.canvas.height, this.dpr || 1, s);
+    const colours = s.layers.map(l => l.colour);
+    const cov = cellCoverage(this.cell, s.layers.map(l => l.radius));
+    drawField(this.ctx, this.canvas.width, this.canvas.height, this.dpr || 1, this.cell, s,
+      srgbMixMany(colours, cov.layers, s.background));
 
     // "Squint": blur by about one on-screen dot spacing so the dots melt.
     const blurPx = s.blur ? Math.max(1, s.spacing * s.zoom * 0.6) : 0;
     this.canvas.style.filter = blurPx ? `blur(${blurPx.toFixed(1)}px)` : "";
     this.wrap.style.background = s.background;
 
-    const cov = squareCoverage(s.radius, s.spacing);
-    this.out.coverage.textContent = `${(cov * 100).toFixed(1)}%`;
-    this.out.touching.textContent =
-      s.radius * 2 >= s.spacing ? "yes, overlapping" : "no";
-    this.swatch.style.background = opticalMix(s.colour, s.background, cov);
+    const pct = f => `${(f * 100).toFixed(1)}%`;
+    cov.layers.forEach((f, i) => (this.covEls[i].textContent = pct(f)));
+    this.chipEls.forEach((e, i) => (e.style.background = s.layers[i].colour));
+    if (this.out.gap) this.out.gap.textContent = pct(cov.gap);
+    this.out.overlap.textContent = cov.overlap > 0.0005 ? `yes, ${pct(cov.overlap)}` : "no";
+    this.swatch.style.background = opticalMixMany(colours, cov.layers, s.background);
   }
 }

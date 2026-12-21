@@ -30,6 +30,13 @@ pickers, a coverage readout per colour (including overlap), a predicted
 To add a section: add a `<section class="demo" data-section="name">` with its
 prose to `index.html`, and a matching entry in `SECTIONS` in `js/main.js`.
 
+## Live site
+
+Once GitHub Pages is on (Settings → Pages → Deploy from a branch → `main`,
+`/ (root)`), the page is served at
+<https://misterzeus.github.io/colour-dots/>. There's no build step; the
+`.nojekyll` file tells Pages to serve the files as they are.
+
 ## Run it locally
 
 ES modules need to be served over HTTP, not opened as a file:

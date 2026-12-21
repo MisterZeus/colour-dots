@@ -154,7 +154,8 @@ new code.
 - Animate! (milestone 8): a button under every section's canvas drifts that
   section's own sliders (sizes ±35%, spacing ±11%, grid angle ±12°, layer
   angles ±5°, opacity ±0.25, whichever the section shows) round the values
-  they had when pressed, on the same waves as the hero, easing in over 2.5 s.
+  they had when pressed, on the hero's waves at twice the speed
+  (`ANIMATE_SPEED` in `section.js`), easing in over 2.5 s.
   Sizes scale with spacing. The sliders and readout move with it, so the
   swatch stays the ground truth. Moving any control, Reset or loading a link
   stops it; drawing pauses while the canvas is off screen. Explicitly asked

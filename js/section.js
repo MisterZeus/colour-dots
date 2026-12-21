@@ -23,6 +23,9 @@ import { cellCoverage, independentCoverage, regionColours, fieldAverage, lightne
 const ZOOM_DECADES = 1.7;
 const zoomToSlider = z => (-Math.log10(z) / ZOOM_DECADES) * 100;
 const sliderToZoom = v => 10 ** (-(v / 100) * ZOOM_DECADES);
+// Animate! runs the shared drift waves (js/drift.js) this many times faster
+// than the header, so a section's changes are easy to follow.
+const ANIMATE_SPEED = 2;
 const degrees = v => `${v.toFixed(1)}°`;
 
 /** Controls that act on the whole section. */
@@ -429,8 +432,9 @@ export class DotSection {
     // 30 fps is plenty for slow drift; skip the work while off screen.
     if (!this.visible || now - this.animLast < 1000 / 30 - 2) return;
     this.animLast = now;
-    const t = (now - this.animStart) / 1000;
-    const u = Math.min(1, t / 2.5);
+    const secs = (now - this.animStart) / 1000;
+    const t = secs * ANIMATE_SPEED;  // wave time: sections drift faster than the header
+    const u = Math.min(1, secs / 2.5);
     const ease = u * u * (3 - 2 * u);
     const s = this.state, b = this.animBase, k = this.animKeys;
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));

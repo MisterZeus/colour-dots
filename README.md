@@ -9,12 +9,18 @@ See [PLAN.md](PLAN.md) for the full plan and milestones.
 
 ## Status
 
-Milestone 6: nine sections. One colour on white, the same dots on black, two
+Milestone 7: ten sections. One colour on white, the same dots on black, two
 colours on a checkerboard (blue and yellow make grey, not green), red/green/blue
 light on black, cyan/magenta/yellow/black ink on white, a hexagonal grid
 (dots pack to 90.7% before touching, vs 78.5% on a square grid), moiré from
-two slightly rotated grids, printing's screen angles and rosettes, and
-see-through dots (per-colour opacity).
+two slightly rotated grids, printing's screen angles and rosettes,
+see-through dots, and a playground with every setting.
+
+Every section has an "Open in playground" button. The playground's
+"Copy link" button (and the address bar) give a link to the exact setup,
+for example
+`https://greeky.org/colour-dots/#playground?n=4&g=square&a=o&b=m&bg=ffffff&s=12&z=1&q=0&c=00aeef,ec008c,fff200,231f20&r=4.2,4.2,4.2,2.4&o=1,1,1,1&t=15,75,0,45`
+(the format is described at the top of `js/share.js`).
 
 Controls vary by section: each colour's dot size, grid spacing, log-scale
 "Step back" zoom, "Squint" blur, colour pickers, blend mode for overlaps
@@ -29,6 +35,7 @@ Reset button.
 |---|---|
 | `js/main.js` | Section config: starting state (background, spacing, colour layers) and which controls each section shows |
 | `js/section.js` | `DotSection`: state, canvas, controls, readout, visibility-aware redraw |
+| `js/share.js` | Encode a setup as a link, and decode (and validate) links |
 | `js/controls.js` | Slider / colour / colour-row / menu / toggle builders |
 | `js/renderer.js` | Draws each colour layer as one repeated tile (a canvas pattern that can be rotated), blended onto the background |
 | `js/lattice.js` | Lattice geometry: one period of a square or hexagonal lattice, colours interleaved or overlaid |

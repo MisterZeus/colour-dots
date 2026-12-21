@@ -1,13 +1,17 @@
 // A DotSection = state + canvas + controls + readout, built from config.
 //
 // State shape:
-//   { background, spacing, zoom, blur, blend, preset,
+//   { background, spacing, zoom, blur, blend, preset, count, gridAngle,
 //     lattice: "square" | "hex", arrangement: "interleaved" | "overlaid",
 //     layers: [{ name, colour, radius, angle, alpha }, ...] }
 // Layers are drawn in order with the blend mode: "source-over" (later layers
 // paint over earlier ones), "lighter" (add light) or "multiply" (ink).
 // interleaved: colours take turns on one lattice. overlaid: each colour has
 // the whole lattice and can be rotated on its own (angle, in degrees).
+//
+// The layers shown are the first `count` of a pool. Ordinary sections have a
+// fixed pool; the playground has a pool of four and lets you pick how many,
+// rebuilding its controls when the count or arrangement changes.
 
 import * as ui from "./controls.js";
 import { drawField } from "./renderer.js";
@@ -18,6 +22,7 @@ import { cellCoverage, independentCoverage, regionColours, fieldAverage } from "
 const ZOOM_DECADES = 1.7;
 const zoomToSlider = z => (-Math.log10(z) / ZOOM_DECADES) * 100;
 const sliderToZoom = v => 10 ** (-(v / 100) * ZOOM_DECADES);
+const degrees = v => `${v.toFixed(1)}°`;
 
 /** Controls that act on the whole section. */
 const SECTION_CONTROLS = {
@@ -38,6 +43,18 @@ const SECTION_CONTROLS = {
     kind: "select", key: "lattice", label: "Grid",
     options: [["square", "Square"], ["hex", "Hexagonal"]],
   },
+  count: {
+    kind: "select", key: "count", label: "Colours",
+    options: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]],
+  },
+  arrangement: {
+    kind: "select", key: "arrangement", label: "Layout",
+    options: [["interleaved", "Take turns on one grid"], ["overlaid", "Stacked, one grid each"]],
+  },
+  gridAngle: {
+    kind: "range", key: "gridAngle", label: "Grid angle",
+    min: 0, max: 90, step: 0.5, format: degrees,
+  },
 };
 
 /** Controls that act on one layer, written "radius:0", "colour:1" in config. */
@@ -50,8 +67,9 @@ const LAYER_CONTROLS = {
   }),
   angle: name => ({
     kind: "range", key: "angle", label: name ? `${name} angle` : "Angle",
-    min: 0, max: 90, step: 0.5, format: v => `${v.toFixed(1)}°`,
+    min: 0, max: 90, step: 0.5, format: degrees,
   }),
+  heading: name => ({ kind: "heading", label: name }),
 };
 
 const DEFAULT_STATE = {
@@ -66,21 +84,47 @@ const DEFAULT_STATE = {
   layers: [{ name: "", colour: "#e63946", radius: 7 }],
 };
 
+// Section-wide settings copied when loading a state from elsewhere.
+const SCALARS = ["background", "spacing", "zoom", "blur", "lattice", "arrangement", "blend", "preset"];
+
+const normaliseLayer = (l, i) => {
+  l.name ??= `Colour ${i + 1}`;
+  l.colour ??= "#888888";
+  l.radius ??= 5;
+  l.angle ??= 0;
+  l.alpha ??= 1;
+  return l;
+};
+
 export class DotSection {
   /**
    * @param {HTMLElement} root  the <section>; its .text stays as written
-   * @param {{ state?: object, controls: string[], label?: string }} config
+   * @param {object} config
+   *   state      starting state (see top of file)
+   *   pool       optional: all layers on offer (playground); state.layers is
+   *              then ignored and the first state.count of the pool are used
+   *   controls   list of control names, or a function of the state
+   *   shortLayerLabels  per-layer labels without the colour's name
+   *   presets, presetLabel  angle presets for a "presets" menu
+   *   openInPlayground  optional callback(state): adds an "Open in playground" button
+   *   share      true: adds a "Copy link" row and reports changes via onChange
+   *   onChange   optional callback(section) after any user change
+   *   label      canvas description for screen readers
    */
   constructor(root, config) {
     this.root = root;
-    this.state = structuredClone({ ...DEFAULT_STATE, ...config.state });
-    for (const l of this.state.layers) {
-      l.angle ??= 0;
-      l.alpha ??= 1;
-    }
+    root.dotSection = this;  // handy for debugging and tests
+    this.config = config;
+    const st = structuredClone({ ...DEFAULT_STATE, ...config.state });
+    this.pool = (config.pool ? structuredClone(config.pool) : st.layers).map(normaliseLayer);
+    const n = config.pool ? +(st.count ?? 1) : this.pool.length;
+    st.count = String(n);
+    st.layers = this.pool.slice(0, n);
+    st.gridAngle ??= st.layers[0].angle;
+    this.state = st;
     this.presets = config.presets ?? [];
     if (this.presets.length) this.applyPreset(false);
-    this.initial = structuredClone(this.state);
+    this.initial = this.snapshot();
     this.visible = false;
     this.dirty = true;
 
@@ -95,7 +139,7 @@ export class DotSection {
           <span>seen from afar</span>
         </div>
         <dl></dl>
-        <button type="button" class="reset">Reset</button>
+        <div class="actions"><button type="button" class="reset">Reset</button></div>
       </div>`;
     root.append(stage);
 
@@ -104,35 +148,24 @@ export class DotSection {
     this.canvas.setAttribute("aria-label", config.label ?? "Grid of coloured dots");
     this.ctx = this.canvas.getContext("2d");
     this.swatch = stage.querySelector(".swatch");
-    this.buildReadout(stage.querySelector("dl"));
+    this.dl = stage.querySelector("dl");
+    this.controlsEl = stage.querySelector(".controls");
 
-    // Controls bind to an object (the section state or one layer) and a key.
-    const controlsEl = stage.querySelector(".controls");
-    const onInput = key => this.onInput(key);
-    this.controls = [];
-    this.radiusControls = [];
-    for (const spec of config.controls) {
-      const [name, idx] = spec.split(":");
-      if (idx !== undefined) {
-        const layer = this.state.layers[+idx];
-        const d = LAYER_CONTROLS[name](layer.name);
-        const c = ui[d.kind](controlsEl, layer, d, onInput);
-        this.controls.push(c);
-        if (name === "radius") this.radiusControls.push([layer, c]);
-      } else if (name === "presets") {
-        const d = {
-          kind: "select", key: "preset", label: config.presetLabel ?? "Preset",
-          options: this.presets.map((p, i) => [String(i), p.label]),
-        };
-        this.controls.push(ui.select(controlsEl, this.state, d, onInput));
-      } else {
-        const d = SECTION_CONTROLS[name];
-        this.controls.push(ui[d.kind](controlsEl, this.state, d, onInput));
-      }
+    const actions = stage.querySelector(".actions");
+    actions.querySelector(".reset").addEventListener("click", () => {
+      this.reset();
+      this.changed();
+    });
+    if (config.openInPlayground) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "Open in playground";
+      b.addEventListener("click", () => config.openInPlayground(structuredClone(this.state)));
+      actions.append(b);
     }
+    if (config.share) this.buildShareRow(stage);
 
-    stage.querySelector(".reset").addEventListener("click", () => this.reset());
-
+    this.rebuild();
     this.updateCell();
     new ResizeObserver(() => this.resize()).observe(this.canvas);
     new IntersectionObserver(([e]) => {
@@ -141,13 +174,55 @@ export class DotSection {
     }, { rootMargin: "200px" }).observe(this.canvas);
   }
 
-  buildReadout(dl) {
+  // --- building the UI ------------------------------------------------------
+
+  controlSpecs() {
+    const c = this.config.controls;
+    return typeof c === "function" ? c(this.state) : c;
+  }
+
+  rebuild() {
+    this.buildControls();
+    this.buildReadout();
+  }
+
+  // Controls bind to an object (the section state or one layer) and a key.
+  buildControls() {
+    const el = this.controlsEl;
+    el.replaceChildren();
+    const onInput = key => this.onInput(key);
+    this.controls = [];
+    this.radiusControls = [];
+    for (const spec of this.controlSpecs()) {
+      const [name, idx] = spec.split(":");
+      if (idx !== undefined) {
+        const layer = this.state.layers[+idx];
+        const label = name === "heading" || !this.config.shortLayerLabels ? layer.name : "";
+        const d = LAYER_CONTROLS[name](label);
+        const c = ui[d.kind](el, layer, d, onInput);
+        this.controls.push(c);
+        if (name === "radius") this.radiusControls.push([layer, c]);
+      } else if (name === "presets") {
+        const d = {
+          kind: "select", key: "preset", label: this.config.presetLabel ?? "Preset",
+          options: this.presets.map((p, i) => [String(i), p.label]),
+        };
+        this.controls.push(ui.select(el, this.state, d, onInput));
+      } else {
+        const d = SECTION_CONTROLS[name];
+        this.controls.push(ui[d.kind](el, this.state, d, onInput));
+      }
+    }
+  }
+
+  buildReadout() {
+    const dl = this.dl;
     const multi = this.state.layers.length > 1;
     // Multi-colour labels say "shows" (top colour wins) or "covers" (colours
     // blend), set in draw() because the blend mode can change.
     const rows = this.state.layers.map((l, i) => {
       const label = multi
-        ? `<i class="chip" data-chip="${i}"></i>${l.name || `Colour ${i + 1}`} <span class="verb"></span>`
+        ? `<i class="chip" data-chip="${i}"></i>${l.name} <span class="verb"></span>`
         : "Area covered";
       return `<dt>${label}</dt><dd data-cov="${i}"></dd>`;
     });
@@ -160,10 +235,64 @@ export class DotSection {
     this.out = Object.fromEntries([...dl.querySelectorAll("[data-out]")].map(e => [e.dataset.out, e]));
   }
 
+  buildShareRow(stage) {
+    const row = document.createElement("div");
+    row.className = "share";
+    row.innerHTML = `
+      <button type="button">Copy link</button>
+      <input type="text" readonly aria-label="Link to this setup">
+      <span class="share-status" role="status"></span>`;
+    stage.append(row);
+    this.shareInput = row.querySelector("input");
+    const status = row.querySelector(".share-status");
+    row.querySelector("button").addEventListener("click", async () => {
+      const url = this.shareInput.value;
+      try {
+        await navigator.clipboard.writeText(url);
+        status.textContent = "Copied!";
+      } catch {
+        // Clipboard can be blocked; leave the link selected to copy by hand.
+        this.shareInput.select();
+        status.textContent = "Select and copy the link";
+      }
+      setTimeout(() => (status.textContent = ""), 2500);
+    });
+    this.shareInput.addEventListener("focus", () => this.shareInput.select());
+  }
+
+  // --- reacting to input ------------------------------------------------------
+
   onInput(key) {
-    if (key === "spacing" || key === "lattice") this.updateCell();
-    else if (key === "preset") this.applyPreset(true);
-    else this.schedule();
+    const s = this.state;
+    if (key === "count") {
+      s.layers = this.pool.slice(0, +s.count);
+      if (s.arrangement === "interleaved") this.setAllAngles(s.gridAngle);
+      this.rebuild();
+      this.updateCell();
+    } else if (key === "arrangement") {
+      if (s.arrangement === "interleaved") this.setAllAngles(s.gridAngle);
+      this.rebuild();
+      this.updateCell();
+    } else if (key === "gridAngle") {
+      this.setAllAngles(s.gridAngle);
+      this.schedule();
+    } else if (key === "spacing" || key === "lattice") {
+      this.updateCell();
+    } else if (key === "preset") {
+      this.applyPreset(true);
+    } else {
+      this.schedule();
+    }
+    this.changed();
+  }
+
+  changed() {
+    this.config.onChange?.(this);
+  }
+
+  // Interleaved colours share one grid, so they turn together.
+  setAllAngles(a) {
+    for (const l of this.state.layers) l.angle = a;
   }
 
   // A preset sets each layer's angle, e.g. printing's standard screen angles.
@@ -194,15 +323,41 @@ export class DotSection {
     this.schedule();
   }
 
-  reset() {
-    const fresh = structuredClone(this.initial);
-    // Copy values into the existing objects: controls hold references to them.
-    fresh.layers.forEach((l, i) => Object.assign(this.state.layers[i], l));
-    delete fresh.layers;
-    Object.assign(this.state, fresh);
-    for (const c of this.controls) c.sync();
+  // --- whole-state changes ----------------------------------------------------
+
+  snapshot() {
+    return structuredClone({ ...this.state, layers: this.pool });
+  }
+
+  /**
+   * Load settings from another section's state, a shared link (a partial
+   * state from share.decode) or a snapshot. Only fields present are changed.
+   * Layers are copied into the pool, so a shared link with 2 colours keeps
+   * colours 3 and 4 as they were.
+   */
+  loadState(src) {
+    const s = this.state;
+    for (const k of SCALARS) if (src[k] !== undefined) s[k] = src[k];
+    const incoming = src.layers ?? [];
+    incoming.slice(0, this.pool.length).forEach((l, i) => {
+      Object.assign(this.pool[i], l);
+      if (l.name === undefined) this.pool[i].name = `Colour ${i + 1}`;
+      normaliseLayer(this.pool[i], i);
+    });
+    const n = Math.min(this.pool.length, Math.max(1, +(src.count ?? incoming.length ?? s.layers.length)));
+    s.count = String(n);
+    s.layers = this.pool.slice(0, n);
+    s.gridAngle = s.layers[0].angle;
+    if (s.arrangement === "interleaved") this.setAllAngles(s.gridAngle);
+    this.rebuild();
     this.updateCell();
   }
+
+  reset() {
+    this.loadState(structuredClone(this.initial));
+  }
+
+  // --- drawing ------------------------------------------------------------------
 
   resize() {
     const dpr = window.devicePixelRatio || 1;
@@ -213,9 +368,11 @@ export class DotSection {
     this.schedule();
   }
 
+  // Redraw on the next frame. The readout and swatch always update; the
+  // canvas only when it's on screen (it catches up when scrolled back).
   schedule() {
     this.dirty = true;
-    if (!this.visible || this.pending) return;
+    if (this.pending) return;
     this.pending = true;
     requestAnimationFrame(() => {
       this.pending = false;
@@ -236,18 +393,19 @@ export class DotSection {
   }
 
   draw() {
-    this.dirty = false;
     const s = this.state;
     const cov = this.coverage();
     const cols = regionColours(s.layers.map(l => l.colour), s.background, s.blend,
       cov.regions.length, s.layers.map(l => l.alpha));
-    drawField(this.ctx, this.canvas.width, this.canvas.height, this.dpr || 1,
-      this.layerCells, this.anchor, s, fieldAverage(cov.regions, cols, false));
-
-    // "Squint": blur by about one on-screen dot spacing so the dots melt.
-    const blurPx = s.blur ? Math.max(1, s.spacing * s.zoom * 0.6) : 0;
-    this.canvas.style.filter = blurPx ? `blur(${blurPx.toFixed(1)}px)` : "";
-    this.wrap.style.background = s.background;
+    if (this.visible) {
+      this.dirty = false;
+      drawField(this.ctx, this.canvas.width, this.canvas.height, this.dpr || 1,
+        this.layerCells, this.anchor, s, fieldAverage(cov.regions, cols, false));
+      // "Squint": blur by about one on-screen dot spacing so the dots melt.
+      const blurPx = s.blur ? Math.max(1, s.spacing * s.zoom * 0.6) : 0;
+      this.canvas.style.filter = blurPx ? `blur(${blurPx.toFixed(1)}px)` : "";
+      this.wrap.style.background = s.background;
+    }
 
     // Rotated layers: coverage per layer is exact, combinations are estimates.
     const pct = f => `${cov.approximate ? "≈ " : ""}${(f * 100).toFixed(1)}%`;

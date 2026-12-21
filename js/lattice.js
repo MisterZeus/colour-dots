@@ -58,17 +58,23 @@ function square(s, layers) {
 
 /**
  * Hexagonal (triangular) lattice: every dot has six neighbours at distance
- * s, rows s·√3/2 apart. The rectangular period is s × s·√3 (two rows).
- * 3 colours: (i − j) mod 3, so each dot's six neighbours alternate between
- * the other two colours. That's 3s × s·√3.
+ * s, rows s·√3/2 apart. With one colour the rectangular period is s × s·√3
+ * (two rows). Colours share it out as:
+ * - 2: alternate rows (each dot has 2 same-colour neighbours, in its row)
+ * - 3: (i − j) mod 3, so no dot touches its own colour; period 3s × s·√3
+ * - 4: (i mod 2) + 2·(j mod 2), also no dot touches its own colour;
+ *      period 2s × 2s·√3
+ * where i counts along a row and j counts rows.
  */
 function hex(s, layers) {
   const rule = {
-    1: { cols: 1, colour: () => 0 },
-    3: { cols: 3, colour: (i, j) => mod(i - j, 3) },
+    1: { cols: 1, rows: 1, colour: () => 0 },
+    2: { cols: 1, rows: 1, colour: (i, j) => mod(j, 2) },
+    3: { cols: 3, rows: 1, colour: (i, j) => mod(i - j, 3) },
+    4: { cols: 2, rows: 2, colour: (i, j) => mod(i, 2) + 2 * mod(j, 2) },
   }[layers];
   if (!rule) throw new Error(`hex lattice: ${layers} colours not supported`);
-  const W = rule.cols * s, H = s * SQRT3;
+  const W = rule.cols * s, H = rule.rows * s * SQRT3;
   return {
     w: W, h: H,
     dots: points([s, 0], [s / 2, (s * SQRT3) / 2], [s / 4, (s * SQRT3) / 4], W, H, rule.colour),

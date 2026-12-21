@@ -6,7 +6,7 @@ section has a canvas of dots and a few sliders. Dragging a slider makes the
 dots grow or shrink, and the reader watches how the perceived colour of the
 whole field changes.
 
-> Status: milestones 1–6 built (one colour on white and on black, section framework, two colours, RGB light and CMYK ink, hexagonal grids, moiré and screen angles, see-through dots).
+> Status: milestones 1–7 built (one colour on white and on black, section framework, two colours, RGB light and CMYK ink, hexagonal grids, moiré and screen angles, see-through dots, playground with shareable links). Next: milestone 8, polish.
 
 ---
 
@@ -77,8 +77,13 @@ Each section = heading, 1–3 short paragraphs, a canvas, controls.
 9. **See-through dots** — red and blue on a checkerboard, overlapping, with
    an opacity slider per colour (blue starts at 50%) and the Overlaps menu.
    Opacity as a second way to make a tint, alongside dot size.
-10. **Playground** — every control unlocked at once, plus "share this setup"
-   via URL parameters.
+10. **Playground** — 1–4 colours, square or hex grid, colours taking turns
+   on one grid or stacked on one grid each (each then rotatable), blend mode,
+   background, and every colour's colour, size, opacity and angle. Its canvas
+   stays pinned while you scroll its controls. "Copy link" and the address
+   bar hold the setup as `#playground?n=…` (see `js/share.js`; links are
+   validated and clamped, never trusted). Every other section has an
+   "Open in playground" button.
 
 ---
 
@@ -149,8 +154,9 @@ new code.
 - **Square:** period s × s; 2/3/4 colours interleave as checkerboard,
   diagonal stripes, 2×2 blocks.
 - **Hexagonal:** rows offset by `s/2`, row height `s·√3/2`, period
-  s × s·√3; 3 colours interleave as `(i − j) mod 3` (no dot touches its own
-  colour), period 3s × s·√3.
+  s × s·√3. Colours interleave as: 2 = alternate rows; 3 = `(i − j) mod 3`
+  (period 3s × s·√3); 4 = `(i mod 2) + 2·(j mod 2)` (period 2s × 2s·√3).
+  With 3 or 4 colours no dot touches its own colour.
 - **Overlaid:** every colour gets the whole lattice (for rotating layers
   independently, as in printing).
 - **Rotation:** each layer is its own repeating pattern, rotated about the
@@ -205,7 +211,7 @@ new code.
 | 4 | **Three and four colours** ✅ | RGB additive and CMY/CMYK subtractive presets with blend modes. |
 | 5 | **Non-square grids** ✅ | Hex and rotated lattices, per-layer angle, moiré demo. |
 | 6 | **Overlap and alpha** ✅ | Radius beyond touching, alpha sliders, numeric coverage. |
-| 7 | **Playground + sharing** | All controls, URL-hash state. |
+| 7 | **Playground + sharing** ✅ | All controls, URL-hash state. |
 | 8 | **Polish** | Hero animation, copy editing, mobile layout, performance pass. |
 
 ---
@@ -221,7 +227,8 @@ new code.
 - Linear-light vs sRGB averaging: which should be the default predicted swatch?
 - Do we want a "zoom" slider (scale the whole lattice) separate from spacing?
 - Licence: MIT for code? Something else for the written explanations?
-- Hosting name: `misterzeus.github.io/colour-dots`?
+- ~~Hosting name~~ — served at https://greeky.org/colour-dots/ (GitHub
+  Pages, custom domain).
 
 ## 8. References to look into
 

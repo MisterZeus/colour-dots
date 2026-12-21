@@ -107,6 +107,14 @@ export function colours(parent, state, { label }, onInput) {
   return { sync() { inputs.forEach((inp, i) => (inp.value = state.layers[i].colour)); } };
 }
 
+/** A small heading between groups of controls (e.g. one per colour). */
+export function heading(parent, state, { label }) {
+  const h = el("h3", "control-heading");
+  h.textContent = label;
+  parent.append(h);
+  return { sync() {} };
+}
+
 function el(tag, cls) {
   const e = document.createElement(tag);
   e.className = cls;

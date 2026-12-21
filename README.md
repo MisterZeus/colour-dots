@@ -9,16 +9,17 @@ See [PLAN.md](PLAN.md) for the full plan and milestones.
 
 ## Status
 
-Milestone 5: eight sections. One colour on white, the same dots on black, two
+Milestone 6: nine sections. One colour on white, the same dots on black, two
 colours on a checkerboard (blue and yellow make grey, not green), red/green/blue
 light on black, cyan/magenta/yellow/black ink on white, a hexagonal grid
 (dots pack to 90.7% before touching, vs 78.5% on a square grid), moiré from
-two slightly rotated grids, and printing's screen angles and rosettes.
+two slightly rotated grids, printing's screen angles and rosettes, and
+see-through dots (per-colour opacity).
 
 Controls vary by section: each colour's dot size, grid spacing, log-scale
 "Step back" zoom, "Squint" blur, colour pickers, blend mode for overlaps
 (paint over / add light / multiply ink), grid type (square / hexagonal),
-grid angle, and screen-angle presets. Each section has a coverage readout per
+grid angle, screen-angle presets, and each colour's opacity. Each section has a coverage readout per
 colour, a predicted "seen from afar" swatch (mixed in linear light) and a
 Reset button.
 

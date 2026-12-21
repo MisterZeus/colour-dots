@@ -14,7 +14,8 @@ colours on a checkerboard (blue and yellow make grey, not green), red/green/blue
 light on black, cyan/magenta/yellow/black ink on white, a hexagonal grid
 (dots pack to 90.7% before touching, vs 78.5% on a square grid), moiré from
 two slightly rotated grids, printing's screen angles and rosettes,
-see-through dots, and a playground with every setting.
+see-through dots, and a playground with every setting. The header has a
+slowly drifting field of the playground's dots behind the title.
 
 Every section has an "Open in playground" button. The playground's
 "Copy link" button (and the address bar) give a link to the exact setup,
@@ -45,6 +46,7 @@ opacity still composite on sRGB numbers, like the rest of the web.
 
 | File | Role |
 |---|---|
+| `js/hero.js` | The header's background: the playground's starting dots, with grid angle, sizes and spacing drifting slowly (one still frame for reduced motion) |
 | `js/main.js` | Section config: starting state (background, spacing, colour layers) and which controls each section shows |
 | `js/section.js` | `DotSection`: state, canvas, controls, readout, visibility-aware redraw |
 | `js/abbr-tips.js` | Tap (or Enter on) a dotted-underlined term to see its explanation; shared with Oggrok |

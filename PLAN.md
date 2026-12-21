@@ -141,6 +141,14 @@ new code.
   stays correct when the zoom slider shrinks dots below a pixel (drawing a
   large tile and scaling the pattern down averages wrongly). Valid for any
   periodic lattice. WebGL only if this is ever too slow.
+- Hero (milestone 8, `js/hero.js`): a copy of the playground's starting
+  setup (three colours taking turns on a square grid, painted over the page
+  background) drawn full-bleed behind the title with `drawField`. Grid angle
+  (±12°), each colour's size and the spacing drift on slow sine waves with
+  periods that don't line up, at 30 fps, only while the header is on screen.
+  Drawn "like the browser": the dots are tens of device pixels across, so
+  the real-light supersampling would cost a lot per frame for no visible
+  change. `prefers-reduced-motion` gets one still frame.
 - Sub-pixel accuracy (milestone 3): browser antialiasing of circles under
   ~1 device px drifts too light, so as the nearest-dot spacing drops from 6
   to 3 device px the renderer fades into a solid fill of the exact sRGB
@@ -212,7 +220,7 @@ new code.
 | 5 | **Non-square grids** ✅ | Hex and rotated lattices, per-layer angle, moiré demo. |
 | 6 | **Overlap and alpha** ✅ | Radius beyond touching, alpha sliders, numeric coverage. |
 | 7 | **Playground + sharing** ✅ | All controls, URL-hash state. |
-| 8 | **Polish** | Hero animation, copy editing, mobile layout, performance pass. |
+| 8 | **Polish** | Hero animation ✅, copy editing, mobile layout, performance pass. |
 
 ---
 

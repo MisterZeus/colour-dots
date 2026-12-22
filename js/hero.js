@@ -7,7 +7,8 @@
 //   - Grid angle turns back and forth by up to ±12°.
 //   - Each colour's size breathes between about 4.5 and 9.5.
 //   - Grid spacing drifts between 16 and 20.
-// Readers who ask for reduced motion get one still frame.
+// Readers who ask for reduced motion get one still frame; everyone else gets a
+// Pause button, because the movement never ends on its own (WCAG 2.2.2).
 //
 // It draws in the "like the browser" mode: the dots are tens of device pixels
 // across, so the real-light renderer's edge correction makes no visible
@@ -65,10 +66,29 @@ export function initHero(hero) {
   const dark = matchMedia("(prefers-color-scheme: dark)");
   const start = performance.now();
   let dpr = 1, visible = true, frame = 0, last = -Infinity;
+  let paused = false, pausedAt = 0, pausedFor = 0;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "hero-pause";
+  hero.append(button);
+  const label = () => {
+    button.textContent = paused ? "Play" : "Pause";
+    button.setAttribute("aria-label", paused ? "Play background animation" : "Pause background animation");
+    button.hidden = still.matches;
+  };
+  button.addEventListener("click", () => {
+    paused = !paused;
+    // Leave the paused time out of the clock, so playing carries on where it stopped.
+    if (paused) pausedAt = performance.now();
+    else pausedFor += performance.now() - pausedAt;
+    label();
+    restart();
+  });
 
   function draw(now) {
     // A still frame is taken from a moment where the sizes are varied.
-    const t = still.matches ? 8 : (now - start) / 1000;
+    const t = still.matches ? 8 : ((paused ? pausedAt : now) - start - pausedFor) / 1000;
     const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#ffffff";
     const st = stateAt(t, bg);
     const cell = latticeCell(st.lattice, st.spacing, st.layers.length, st.arrangement);
@@ -84,7 +104,7 @@ export function initHero(hero) {
 
   function tick(now) {
     frame = 0;
-    if (!visible || still.matches) return;
+    if (!visible || paused || still.matches) return;
     if (now - last >= 1000 / FPS - 2) {
       last = now;
       draw(now);
@@ -96,7 +116,7 @@ export function initHero(hero) {
     cancelAnimationFrame(frame);
     frame = 0;
     draw(performance.now());
-    if (visible && !still.matches) frame = requestAnimationFrame(tick);
+    if (visible && !paused && !still.matches) frame = requestAnimationFrame(tick);
   }
 
   function resize() {
@@ -114,6 +134,7 @@ export function initHero(hero) {
     visible = e.isIntersecting;
     if (visible && !was) restart();
   }).observe(hero);
-  still.addEventListener("change", restart);
+  label();
+  still.addEventListener("change", () => { label(); restart(); });
   dark.addEventListener("change", restart);
 }

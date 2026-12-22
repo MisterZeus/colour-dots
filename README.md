@@ -15,7 +15,8 @@ light on black, cyan/magenta/yellow/black ink on white, a hexagonal grid
 (dots pack to 90.7% before touching, vs 78.5% on a square grid), moiré from
 two slightly rotated grids, printing's screen angles and rosettes,
 see-through dots, and a playground with every setting. The header has a
-slowly drifting field of the playground's dots behind the title, and every
+slowly drifting field of the playground's dots behind the title (with a
+Pause button), and every
 section has an "Animate!" button under its canvas that sets its sliders
 drifting the same way (touch any control to stop).
 

@@ -153,7 +153,15 @@ function onPlaygroundChange(section) {
 function openInPlayground(state) {
   playground.loadState(state);
   onPlaygroundChange(playground);
-  playground.root.scrollIntoView({ behavior: "smooth", block: "start" });
+  showPlayground();
+}
+
+// Scrolls to the playground, gliding unless the reader asks for reduced motion.
+// Keyboard focus moves too, so Tab carries on from the playground's controls.
+function showPlayground() {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById("playground-heading").focus({ preventScroll: true });
+  playground.root.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
 }
 
 function loadFromHash() {
@@ -187,7 +195,7 @@ if (playground) {
   playground.shareInput.value = linkFor(playground);
   if (loadFromHash()) playground.root.scrollIntoView({ block: "start" });
   window.addEventListener("hashchange", () => {
-    if (loadFromHash()) playground.root.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (loadFromHash()) showPlayground();
   });
 }
 

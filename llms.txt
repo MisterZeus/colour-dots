@@ -1,0 +1,14 @@
+# Colour Dots
+
+> An interactive, scrollable page that teaches colour mixing with grids of coloured dots. Free, and runs in the browser with no sign-up.
+
+Drag sliders to grow and shrink the dots and watch how the colour seen from a distance changes. The sections cover halftones (one colour on white and on black), optical mixing of two colours, red, green and blue light, cyan, magenta, yellow and black ink, hexagonal grids, moiré, printing's screen angles and rosettes, and see-through dots. A playground has every setting, and its setups can be shared as links.
+
+## Links
+
+- [Colour Dots](https://greeky.org/colour-dots/): The page itself.
+- [Source code](https://github.com/MisterZeus/colour-dots): GitHub repository.
+
+## Optional
+
+- [Greeky's other tools](https://greeky.org/llms.txt)

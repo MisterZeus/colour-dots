@@ -288,7 +288,8 @@ Measured in Chrome, scored with CIEDE2000 (ΔE; about 1–2 is just visible).
   the "like the browser" option.
 - ~~A "zoom" slider separate from spacing?~~ — yes: "Step back" scales the
   whole picture, "Grid spacing" changes the lattice (milestone 2).
-- ~~Licence~~ — MIT for the whole repository, code and text (`LICENSE`).
+- ~~Licence~~ — Mozilla Public License 2.0 for the whole repository,
+  code and text (`LICENSE`). It was MIT until 2026-12-22.
 - ~~Hosting name~~ — served at https://greeky.org/colour-dots/ (GitHub
   Pages, custom domain).
 

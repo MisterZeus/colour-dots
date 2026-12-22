@@ -42,7 +42,7 @@ There is no test suite yet. Changes have been checked in headless Chrome (Playwr
 
 ## Conventions
 
-- **Content-Security-Policy**: `index.html` has a strict CSP meta tag. Scripts and styles come only from this site (plus GoatCounter), so don't use `style` attributes in HTML strings: set styles through the CSSOM. Add any new external resource to it.
+- **Content-Security-Policy**: `index.html` has a strict CSP meta tag. Scripts and styles come only from this site (plus GoatCounter), so don't use `style` attributes in HTML strings: set styles through the CSSOM. Add any new external resource to it. `js/csp-report.js` posts violations to report-uri.com, with its settings in the `#csp-report-uri` block. It is a copy of the one on greeky.org and in Oggrok: keep them in step.
 - **Movement**: anything that moves on its own needs a visible way to stop it, and stays still under `prefers-reduced-motion`.
 - **Adding a section**: write its `<section>` and prose in `index.html`, add a matching entry to `SECTIONS` in `js/main.js`, and describe it in PLAN.md's page structure. Keep the playground able to reproduce it (Open in playground).
 - **Colour accuracy is the point of the page.** The swatch is the ground truth: the linear-light average of what's drawn. Any change to drawing, blending or blur must keep the canvas matching it (see Testing). Don't let the browser resample or blend canvas pixels: canvases use `image-rendering: pixelated`, and Squint in real-light mode is an SVG blur with `color-interpolation-filters="linearRGB"` (CSS `blur()` works on sRGB numbers). PLAN.md section 7 lists what is and isn't gamma-correct.

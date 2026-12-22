@@ -83,4 +83,4 @@ python3 -m http.server
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+[Mozilla Public License 2.0](LICENSE).

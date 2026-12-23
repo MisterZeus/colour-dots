@@ -1,3 +1,4 @@
+import { addressFor, keepPlace, openedAfresh, readAddress, setAddress, watchPlayground } from "./address.js";
 import { DotSection } from "./section.js";
 import { encode, decode } from "./share.js";
 import { initAbbrTips } from "./abbr-tips.js";
@@ -136,18 +137,13 @@ const SECTIONS = {
 
 // --- sharing ------------------------------------------------------------------
 
-const PREFIX = "#playground?";
-const linkFor = section => location.href.split("#")[0] + PREFIX + encode(section.state);
+const linkFor = section => location.href.split("#")[0] + addressFor(encode(section.state));
 
 let playground;
-let hashTimer;
 
 function onPlaygroundChange(section) {
   section.shareInput.value = linkFor(section);
-  // Keep the address bar in step (without adding history entries), so the
-  // page's own URL can be bookmarked or shared too.
-  clearTimeout(hashTimer);
-  hashTimer = setTimeout(() => history.replaceState(null, "", PREFIX + encode(section.state)), 250);
+  setAddress(encode(section.state));
 }
 
 function openInPlayground(state) {
@@ -165,8 +161,9 @@ function showPlayground() {
 }
 
 function loadFromHash() {
-  if (!location.hash.startsWith(PREFIX)) return false;
-  const partial = decode(location.hash.slice(PREFIX.length));
+  const query = readAddress();
+  if (query === null) return false;
+  const partial = decode(query);
   if (!partial) return false;
   playground.loadState(partial);
   playground.shareInput.value = linkFor(playground);
@@ -193,11 +190,13 @@ for (const root of document.querySelectorAll("section[data-section]")) {
 
 if (playground) {
   playground.shareInput.value = linkFor(playground);
-  if (loadFromHash()) playground.root.scrollIntoView({ block: "start" });
+  if (loadFromHash() && openedAfresh()) playground.root.scrollIntoView({ block: "start" });
   window.addEventListener("hashchange", () => {
     if (loadFromHash()) showPlayground();
   });
+  watchPlayground(playground.root);
 }
+keepPlace();
 
 // Tap a dotted-underlined term to read its explanation (touch has no hover).
 // Terms in the running text can also be reached with Tab.

@@ -22,6 +22,7 @@ There is no test suite yet. Changes have been checked in headless Chrome (Playwr
 - **No errors** in the console on desktop (1200 px) and phone (390 px) widths, and the page is no wider than the screen (`document.documentElement.scrollWidth`) at 320, 390, 768 and 1200 px.
 - **Canvas matches the maths.** For each section, the average colour of the canvas (centre crop) agrees with `fieldAverage` from `coverage.js`. In "Mix colours: like real light", compare the *linear-light* mean of the on-screen pixels with the swatch (average a crop of a whole number of lattice periods, or the crop's edges bias the mean by several levels at 100%), at every Step back level and with Squint on: they agree to within 1–2 levels of 255. In "like the browser", compare the plain (sRGB) mean. Read the backing store with `getImageData` or `toDataURL`, and the screen with a screenshot; they differ if the canvas is resampled on display.
 - **Links round-trip**: a playground link opened in a fresh tab gives the identical canvas, and bad links (`n=9`, junk colours, huge numbers) are ignored or clamped without errors.
+- **Refreshing** in any section, several times and after using the playground, returns to the same place.
 - **Readout values** after Reset, after changing the colour count, and when the canvas is scrolled off-screen (the readout must still update).
 - Browsers pause `requestAnimationFrame` in background tabs, so a test page opened behind another one will look like it stopped drawing.
 
@@ -38,6 +39,7 @@ There is no test suite yet. Changes have been checked in headless Chrome (Playwr
 - `js/coverage.js`: the maths. `cellCoverage` samples one period and returns the area of every combination of layers (`regions`, a bitmask per layer); `independentCoverage` estimates combinations for layers at different angles (the Demichel equations); `regionColours` gives each region's colour for paint over / add light / multiply ink with opacity; `fieldAverage` averages in linear light (the swatch) or sRGB (the browser's shortcut); `lightness` is CIE L*.
 - `js/controls.js`: builders for sliders, colour pickers, a row of colour pickers, menus (with option tooltips), toggles and headings. Each binds to one key of an object (the section state or a layer).
 - `js/share.js`: `encode`/`decode` for playground links. The format is documented at the top of the file. Links come from anywhere, so `decode` validates and clamps every value.
+- `js/address.js`: keeps the playground's settings in the address bar while it's on screen, and returns the reader to the same place after a refresh. **The same file is used by Helpful Noise and Sound, Squeezed**; keep the copies identical.
 - `js/abbr-tips.js`: tapping an `<abbr title>` on a touch screen shows its explanation in a pop-up. **The same file is used by MisterZeus/Oggrok** (`assets/js/ui/abbr-tips.js`, its D59); keep the two copies identical apart from the first comment line.
 
 ## Conventions

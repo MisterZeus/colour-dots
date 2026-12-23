@@ -82,7 +82,8 @@ Each section = heading, 1–3 short paragraphs, a canvas, controls.
    background, and every colour's colour, size, opacity and angle. Its canvas
    stays pinned while you scroll its controls. "Copy link" and the address
    bar hold the setup as `#playground?n=…` (see `js/share.js`; links are
-   validated and clamped, never trusted). Every other section has an
+   validated and clamped, never trusted). The address holds it only while the
+   playground is on screen, so a refresh elsewhere stays put (`js/address.js`). Every other section has an
    "Open in playground" button.
 
 ---

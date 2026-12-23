@@ -11,4 +11,5 @@ Drag sliders to grow and shrink the dots and watch how the colour seen from a di
 
 ## Optional
 
+- [Helpful Noise](https://greeky.org/helpful-noise/): A sister page about dithering: photos, colour palettes, sound and machines.
 - [Greeky's other tools](https://greeky.org/llms.txt)

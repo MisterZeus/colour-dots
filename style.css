@@ -168,6 +168,7 @@ canvas {
 }
 .hint { color: var(--muted); font-size: 0.95rem; }
 
+.demo .text a, .next a { color: var(--link); }
 .next { border-top: 1px solid var(--line); padding-top: 3rem; color: var(--muted); }
 
 .site-footer {

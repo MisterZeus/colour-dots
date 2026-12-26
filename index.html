@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Colour Dots: interactive colour mixing with dots</title>
   <meta name="description" content="Drag sliders to grow and shrink grids of coloured dots and see how colours mix: halftones, optical mixing, RGB light and CMYK ink.">
+  <!-- Before the policy: Chrome requests nothing below it until csp-report.js has run. -->
+  <link rel="stylesheet" href="style.css">
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self'; img-src 'self' data: https://greeky.goatcounter.com; connect-src 'self' https://greeky.report-uri.com https://greeky.goatcounter.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <script type="text/json" id="csp-report-uri">
@@ -22,7 +24,18 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Overlapping cyan, magenta, yellow and black dots behind the title Colour Dots">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css">
+  <!-- Every module, so they load together, not in stages. Low priority: first paint comes first. -->
+  <link rel="modulepreload" fetchpriority="low" href="js/abbr-tips.js">
+  <link rel="modulepreload" fetchpriority="low" href="js/address.js">
+  <link rel="modulepreload" fetchpriority="low" href="js/controls.js">
+  <link rel="modulepreload" fetchpriority="low" href="js/coverage.js">
+  <link rel="modulepreload" fetchpriority="low" href="js/drift.js">
+  <link rel="modulepreload" fetchpriority="low" href="js/hero.js">
+  <link rel="modulepreload" fetchpriority="low" href="js/lattice.js">
+  <link rel="modulepreload" fetchpriority="low" href="js/main.js">
+  <link rel="modulepreload" fetchpriority="low" href="js/renderer.js">
+  <link rel="modulepreload" fetchpriority="low" href="js/section.js">
+  <link rel="modulepreload" fetchpriority="low" href="js/share.js">
   <script data-goatcounter="https://greeky.goatcounter.com/count" async
     src="https://gc.zgo.at/count.v5.js"
     integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"
